@@ -13,6 +13,7 @@ from decimal import Decimal, InvalidOperation
 from django.http import HttpResponseForbidden
 import json
 import os
+import re
 import urllib.request
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
@@ -405,11 +406,11 @@ Instructions:
 1. Give a practical, friendly, concise answer (3-5 short sentences max) tailored to Zambia (using ZMW / K for currency and practical load-shedding/appliance advice where relevant).
 2. Recommend the best matching product(s) from the LIVE INVENTORY above if available. Never invent fake products or prices. If no exact match is in stock, politely suggest what specs they should look for and invite them to contact NervianMarket on WhatsApp for special orders.
 3. Return ONLY valid JSON in this exact format (no markdown fences):
-{{"reply": "Your helpful response here", "product_ids": [1, 2]}}"""
+{{"reply": "Your helpful response here", "product_ids": [1]}}"""
 
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.3, "maxOutputTokens": 450},
+        "generationConfig": {"temperature": 0.3, "maxOutputTokens": 600},
     }
 
     url = "https://googleapis.com" + f"/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
@@ -421,14 +422,19 @@ Instructions:
     )
 
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with urllib.request.urlopen(req, timeout=20) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             raw_text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
-            raw_text = raw_text.replace("```json", "").replace("```", "").strip()
-            parsed = json.loads(raw_text)
-            reply_text = parsed.get("reply", "")
-            rec_ids = parsed.get("product_ids", [])
-    except Exception:
+            match = re.search(r"\{.*\}", raw_text, re.DOTALL)
+            if match:
+                parsed = json.loads(match.group(0))
+                reply_text = parsed.get("reply", "")
+                rec_ids = parsed.get("product_ids", [])
+            else:
+                reply_text = raw_text
+                rec_ids = []
+    except Exception as exc:
+        print("Gemini AI Advisor error:", repr(exc))
         return JsonResponse({
             "reply": "Sorry, I couldn't process that right now. Please browse our products or message us on WhatsApp for quick help!",
             "recommended_products": []
