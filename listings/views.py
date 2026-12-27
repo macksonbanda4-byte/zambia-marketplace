@@ -414,29 +414,44 @@ Instructions:
     }
 
     host = "generativelanguage" + ".googleapis.com"
-    url = f"https://{host}/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
+    models_to_try = [
+        "gemini-2.5-flash-lite",
+        "gemini-3-flash-preview",
+        "gemini-2.0-flash",
+    ]
 
+    reply_text = ""
+    rec_ids = []
+    last_error = None
 
-    try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            raw_text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
-            match = re.search(r"\{.*\}", raw_text, re.DOTALL)
-            if match:
-                parsed = json.loads(match.group(0))
-                reply_text = parsed.get("reply", "")
-                rec_ids = parsed.get("product_ids", [])
-            else:
-                reply_text = raw_text
-                rec_ids = []
-    except Exception as exc:
-        print("Gemini AI Advisor error:", repr(exc))
+    for model_name in models_to_try:
+        url = f"https://{host}/v1beta/models/{model_name}:generateContent?key={api_key}"
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                raw_text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+                match = re.search(r"\{.*\}", raw_text, re.DOTALL)
+                if match:
+                    parsed = json.loads(match.group(0))
+                    reply_text = parsed.get("reply", "")
+                    rec_ids = parsed.get("product_ids", [])
+                else:
+                    reply_text = raw_text
+                    rec_ids = []
+                last_error = None
+                break
+        except Exception as exc:
+            last_error = exc
+            continue
+
+    if last_error is not None:
+        print("Gemini AI Advisor error:", repr(last_error))
         return JsonResponse({
             "reply": "Sorry, I couldn't process that right now. Please browse our products or message us on WhatsApp for quick help!",
             "recommended_products": []
