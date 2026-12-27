@@ -9,7 +9,7 @@ from .models import Category, ProductListing, ProductImage, ZAMBIA_CITIES
 from .forms import SellerRegistrationForm, SellerLoginForm, ProductListingForm
 from .forms import SellerRegistrationForm, SellerLoginForm, ProductListingForm, SellerProfileForm
 from .models import SellerUser, Category, ProductListing, ProductImage, ZAMBIA_CITIES
-
+from decimal import Decimal, InvalidOperation
 
 def home(request):
     categories = Category.objects.annotate(
@@ -19,11 +19,14 @@ def home(request):
     listings_qs = (
         ProductListing.objects.filter(status="approved")
         .select_related("seller", "category")
-        .order_by("-is_featured", "-created_at")
     )
 
     selected_category = request.GET.get("category", "")
     selected_city = request.GET.get("city", "")
+    selected_condition = request.GET.get("condition", "")
+    min_price = request.GET.get("min_price", "").strip()
+    max_price = request.GET.get("max_price", "").strip()
+    sort_by = request.GET.get("sort", "newest")
     query = request.GET.get("q", "").strip()
 
     active_category_obj = None
@@ -35,6 +38,21 @@ def home(request):
     if selected_city:
         listings_qs = listings_qs.filter(city=selected_city)
 
+    if selected_condition:
+        listings_qs = listings_qs.filter(condition=selected_condition)
+
+    if min_price:
+        try:
+            listings_qs = listings_qs.filter(price__gte=Decimal(min_price))
+        except InvalidOperation:
+            min_price = ""
+
+    if max_price:
+        try:
+            listings_qs = listings_qs.filter(price__lte=Decimal(max_price))
+        except InvalidOperation:
+            max_price = ""
+
     if query:
         listings_qs = listings_qs.filter(
             Q(title__icontains=query) |
@@ -42,6 +60,14 @@ def home(request):
             Q(area__icontains=query) |
             Q(seller__business_name__icontains=query)
         )
+
+    if sort_by == "price_asc":
+        listings_qs = listings_qs.order_by("-is_featured", "price", "-created_at")
+    elif sort_by == "price_desc":
+        listings_qs = listings_qs.order_by("-is_featured", "-price", "-created_at")
+    else:
+        sort_by = "newest"
+        listings_qs = listings_qs.order_by("-is_featured", "-created_at")
 
     paginator = Paginator(listings_qs, 12)
     page_obj = paginator.get_page(request.GET.get("page"))
@@ -56,6 +82,10 @@ def home(request):
             "selected_category": selected_category,
             "active_category_obj": active_category_obj,
             "selected_city": selected_city,
+            "selected_condition": selected_condition,
+            "min_price": min_price,
+            "max_price": max_price,
+            "sort_by": sort_by,
             "query": query,
         },
     )

@@ -28,6 +28,17 @@
                         <th>Status</th>
                         <th class="text-end">Actions</th>
                     </tr>
+                        <td class="text-end">
+                            {% if not item.is_featured and item.status == "approved" %}
+                            <a href="https://wa.me{{ item.pk }}%20({{ item.title|urlencode }})%20as%20a%20Featured%20Ad%20via%20Mobile%20Money."
+                               target="_blank" class="btn btn-outline-warning text-dark fw-bold btn-sm">
+                                <i class="fas fa-star text-warning me-1"></i>Boost
+                            </a>
+                            {% elif item.is_featured %}
+                                <span class="badge bg-warning text-dark me-1"><i class="fas fa-star"></i> Featured</span>
+                            {% endif %}
+                            <a href="{% url 'edit_listing' item.pk %}" class="btn btn-warning btn-sm">Edit</a>
+
                 </thead>
                 <tbody>
                     {% for item in listings %}
