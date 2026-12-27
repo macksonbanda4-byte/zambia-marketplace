@@ -82,6 +82,18 @@
     </div>
 <footer class="bg-white border-top mt-5 py-4">
     <div class="container text-center text-muted small">
+        &copy; {% now "Y" %} NervianMarket &mdash; Buy &amp; Sell Across Zambia
+        &bull;
+        {% if request.user.is_authenticated and request.user.is_staff %}
+            <a href="{% url 'my_listings' %}" class="text-success fw-semibold text-decoration-none">Manage Listings</a>
+        {% else %}
+            <a href="{% url 'login' %}" class="text-muted text-decoration-none">Staff Login</a>
+        {% endif %}
+    </div>
+</footer>
+
+<footer class="bg-white border-top mt-5 py-4">
+    <div class="container text-center text-muted small">
         &copy; {% now "Y" %} Zambia Marketplace &mdash; Buy &amp; Sell Across Zambia
         &bull; <a href="{% url 'login' %}" class="text-muted text-decoration-none">Admin</a>
     </div>

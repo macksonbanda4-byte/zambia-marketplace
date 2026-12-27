@@ -349,3 +349,13 @@ def delete_listing(request, pk):
         listing.delete()
         messages.success(request, "Listing deleted.")
     return redirect("my_listings")
+@login_required
+def my_listings(request):
+    if not request.user.is_staff:
+        return HttpResponseForbidden("Only authorized store administrators can manage listings.")
+    user_listings = (
+        ProductListing.objects.all()
+        .select_related("category", "seller")
+        .order_by("-created_at")
+    )
+    return render(request, "my_listings.html", {"listings": user_listings})
