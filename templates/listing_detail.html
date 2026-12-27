@@ -1,6 +1,19 @@
 {% extends "base.html" %}
 {% load humanize %}
 {% block title %}{{ listing.title }} — ZambiaMarket{% endblock %}
+{% block extra_head %}
+    <meta property="og:site_name" content="ZambiaMarket">
+    <meta property="og:type" content="product">
+    <meta property="og:title" content="{{ listing.title }} — K {{ listing.price|floatformat:2|intcomma }}">
+    <meta property="og:description" content="{{ listing.get_condition_display }} in {{ listing.city }}{% if listing.area %}, {{ listing.area }}{% endif %} • {{ listing.description|truncatechars:140 }}">
+    <meta property="og:url" content="{{ request.build_absolute_uri }}">
+    {% if listing.main_image %}
+    <meta property="og:image" content="{{ listing.main_image.url }}">
+    <meta property="og:image:secure_url" content="{{ listing.main_image.url }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{{ listing.main_image.url }}">
+    {% endif %}
+{% endblock %}
 {% block content %}
 
 <nav aria-label="breadcrumb" class="mb-3">

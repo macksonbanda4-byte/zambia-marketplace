@@ -5,6 +5,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Zambia Marketplace — Buy & Sell Products{% endblock %}</title>
+    {% block extra_head %}
+    <meta property="og:site_name" content="ZambiaMarket">
+    <meta property="og:title" content="ZambiaMarket — Buy & Sell Products Across Zambia">
+    <meta property="og:description" content="Browse solar systems, electronics, phones, vehicles, and hardware from verified sellers across Zambia.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ request.build_absolute_uri }}">
+    {% endblock %}
     <link href="{% static 'css/bootstrap.min.css' %}" rel="stylesheet">
     <link href="{% static 'css/all.min.css' %}" rel="stylesheet">
     <style>
