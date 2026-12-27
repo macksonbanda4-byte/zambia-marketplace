@@ -17,6 +17,9 @@ import re
 import urllib.request
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
+from django.urls import reverse
+
+
 
 def home(request):
     categories = Category.objects.annotate(
@@ -472,8 +475,9 @@ Instructions:
                 "price": f"K {item.price:,.2f}",
                 "city": item.city,
                 "image": item.main_image.url if item.main_image else "",
-                "url": f"/ad/{item.pk}/",
+                "url": reverse("listing_detail", args=[item.pk]),
             })
+
 
     return JsonResponse({
         "reply": reply_text,
