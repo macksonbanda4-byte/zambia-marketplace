@@ -3,10 +3,6 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="mb-0">My Posted Products</h2>
-    <a href="{% url 'create_listing' %}" class="btn btn-success fw-bold">+ Post New Product</a>
-</div>
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2 class="mb-0">My Posted Products</h2>
     <div class="d-flex gap-2">
         <a href="{% url 'edit_profile' %}" class="btn btn-outline-success fw-semibold">
             <i class="fas fa-user-edit me-1"></i>Edit Profile / Phone
@@ -14,6 +10,7 @@
         <a href="{% url 'create_listing' %}" class="btn btn-success fw-bold">+ Post New Product</a>
     </div>
 </div>
+
 <div class="card border-0 shadow-sm">
     <div class="card-body p-0">
         <div class="table-responsive">
@@ -28,19 +25,8 @@
                         <th>Status</th>
                         <th class="text-end">Actions</th>
                     </tr>
-                        <td class="text-end">
-                            {% if not item.is_featured and item.status == "approved" %}
-                            <a href="https://wa.me{{ item.pk }}%20({{ item.title|urlencode }})%20as%20a%20Featured%20Ad%20via%20Mobile%20Money."
-                               target="_blank" class="btn btn-outline-warning text-dark fw-bold btn-sm">
-                                <i class="fas fa-star text-warning me-1"></i>Boost
-                            </a>
-                            {% elif item.is_featured %}
-                                <span class="badge bg-warning text-dark me-1"><i class="fas fa-star"></i> Featured</span>
-                            {% endif %}
-                            <a href="{% url 'edit_listing' item.pk %}" class="btn btn-warning btn-sm">Edit</a>
-
                 </thead>
-                    <tbody>
+                <tbody>
                     {% for item in listings %}
                     <tr>
                         <td>
