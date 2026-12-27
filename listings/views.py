@@ -97,8 +97,12 @@ def listing_detail(request, pk):
         ProductListing.objects.select_related("seller", "category").prefetch_related("extra_images"),
         pk=pk,
     )
-    # Increment view counter
-    ProductListing.objects.filter(pk=pk).update(views_count=F("views_count") + 1)
+        # Count only 1 view per visitor browser session
+    viewed_key = f"viewed_listing_{pk}"
+    if not request.session.get(viewed_key):
+        ProductListing.objects.filter(pk=pk).update(views_count=F("views_count") + 1)
+        request.session[viewed_key] = True
+
 
     wa_number = listing.seller.clean_whatsapp
     wa_text = quote(
