@@ -55,7 +55,7 @@
         </div>
     </div>
 
-    <!-- Right Column: Price & Direct Seller Contact -->
+    <!-- Right Column: Price, Direct Seller Contact, Share & Safety Tips -->
     <div class="col-lg-4">
         <div class="card border-0 shadow-sm mb-3">
             <div class="card-body p-4">
@@ -82,28 +82,61 @@
             </div>
         </div>
 
-             <div class="card border-0 shadow-sm">
-         <div class="card-body p-4">
-             <div class="text-muted small text-uppercase fw-bold mb-2">Seller Information</div>
-             <h5 class="fw-bold mb-1">
-                 <a href="{% url 'seller_storefront' listing.seller.username %}" class="text-dark text-decoration-none">
-                     {{ listing.seller }}
-                 </a>
-                 {% if listing.seller.is_verified_seller %}
-                     <span class="badge bg-primary ms-1"><i class="fas fa-check-circle me-1"></i>Verified</span>
-                 {% endif %}
-             </h5>
-             <div class="text-muted small mb-2">
-                 <i class="fas fa-map-pin me-1"></i>Based in {{ listing.seller.city }}
-             </div>
-             <div class="text-muted small mb-3">
-                 Member since {{ listing.seller.date_joined|date:"M Y" }}
-             </div>
-             <a href="{% url 'seller_storefront' listing.seller.username %}" class="btn btn-outline-success btn-sm w-100 fw-semibold">
-                 <i class="fas fa-store me-1"></i>View Seller's Full Shop
-             </a>
-         </div>
-     </div>
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-body p-4">
+                <div class="text-muted small text-uppercase fw-bold mb-2">Seller Information</div>
+                <h5 class="fw-bold mb-1">
+                    <a href="{% url 'seller_storefront' listing.seller.username %}" class="text-dark text-decoration-none">
+                        {{ listing.seller }}
+                    </a>
+                    {% if listing.seller.is_verified_seller %}
+                        <span class="badge bg-primary ms-1"><i class="fas fa-check-circle me-1"></i>Verified</span>
+                    {% endif %}
+                </h5>
+                <div class="text-muted small mb-2">
+                    <i class="fas fa-map-pin me-1"></i>Based in {{ listing.seller.city }}
+                </div>
+                <div class="text-muted small mb-3">
+                    Member since {{ listing.seller.date_joined|date:"M Y" }}
+                </div>
+                <a href="{% url 'seller_storefront' listing.seller.username %}" class="btn btn-outline-success btn-sm w-100 fw-semibold">
+                    <i class="fas fa-store me-1"></i>View Seller's Full Shop
+                </a>
+            </div>
+        </div>
+
+        <!-- Share Product Card -->
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-body p-4">
+                <div class="text-muted small text-uppercase fw-bold mb-2">Share This Product</div>
+                <div class="d-flex gap-2">
+                    <a href="{{ share_whatsapp_url }}" target="_blank" class="btn btn-success btn-sm flex-grow-1 fw-semibold">
+                        <i class="fab fa-whatsapp me-1"></i>Share on WhatsApp
+                    </a>
+                    <button type="button" id="copyListingLinkBtn" class="btn btn-outline-secondary btn-sm fw-semibold">
+                        <i class="fas fa-link me-1"></i>Copy Link
+                    </button>
+                </div>
+                <div id="copyLinkFeedback" class="small text-success fw-semibold mt-2 d-none">
+                    <i class="fas fa-check-circle me-1"></i>Product link copied! Ready to paste.
+                </div>
+            </div>
+        </div>
+
+        <!-- Buyer Safety Tips Card -->
+        <div class="card border-warning shadow-sm bg-warning-subtle">
+            <div class="card-body p-4">
+                <h6 class="fw-bold text-dark mb-2">
+                    <i class="fas fa-shield-alt text-warning me-1"></i>Buyer Safety Tips
+                </h6>
+                <ul class="small text-dark mb-0 ps-3">
+                    <li class="mb-1">Meet the seller in a safe, public place (such as a shopping mall or busy fuel station).</li>
+                    <li class="mb-1">Inspect and test the item thoroughly before making any payment.</li>
+                    <li class="mb-1">Avoid sending advance deposits via Mobile Money before seeing the product in person.</li>
+                    <li>Verify serial numbers and receipts for electronics and solar equipment.</li>
+                </ul>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -113,5 +146,16 @@ document.querySelectorAll(".thumb-selector").forEach(img => {
         document.getElementById("mainPreviewImg").src = this.src;
     });
 });
+
+const copyBtn = document.getElementById("copyListingLinkBtn");
+if (copyBtn) {
+    copyBtn.addEventListener("click", function () {
+        navigator.clipboard.writeText(window.location.href).then(() => {
+            const feedback = document.getElementById("copyLinkFeedback");
+            feedback.classList.remove("d-none");
+            setTimeout(() => feedback.classList.add("d-none"), 3000);
+        });
+    });
+}
 </script>
 {% endblock %}

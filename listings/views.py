@@ -105,6 +105,10 @@ def listing_detail(request, pk):
     )
     whatsapp_url = ("https://wa.me" + f"/{wa_number}?text={wa_text}") if wa_number else ""
 
+    listing_full_url = request.build_absolute_uri()
+    share_text = quote(f"Check out {listing.title} for K {listing.price:,.2f} on ZambiaMarket: {listing_full_url}")
+    share_whatsapp_url = "https://wa.me" + f"/?text={share_text}"
+
 
     related_listings = (
         ProductListing.objects.filter(status="approved", category=listing.category)
@@ -117,10 +121,10 @@ def listing_detail(request, pk):
         {
             "listing": listing,
             "whatsapp_url": whatsapp_url,
+            "share_whatsapp_url": share_whatsapp_url,
             "related_listings": related_listings,
         },
     )
-
 
 def register_seller(request):
     if request.user.is_authenticated:
