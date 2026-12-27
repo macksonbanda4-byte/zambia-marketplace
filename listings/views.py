@@ -11,6 +11,11 @@ from .forms import SellerRegistrationForm, SellerLoginForm, ProductListingForm, 
 from .models import SellerUser, Category, ProductListing, ProductImage, ZAMBIA_CITIES
 from decimal import Decimal, InvalidOperation
 from django.http import HttpResponseForbidden
+import json
+import os
+import urllib.request
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
 
 def home(request):
     categories = Category.objects.annotate(
@@ -359,3 +364,90 @@ def my_listings(request):
         .order_by("-created_at")
     )
     return render(request, "my_listings.html", {"listings": user_listings})
+
+@require_POST
+def ai_shopping_advisor(request):
+    try:
+        body = json.loads(request.body.decode("utf-8"))
+        user_question = body.get("question", "").strip()
+    except Exception:
+        return JsonResponse({"error": "Invalid request."}, status=400)
+
+    if not user_question:
+        return JsonResponse({"error": "Please enter a question."}, status=400)
+
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        return JsonResponse({
+            "reply": "Our AI Shopping Advisor is currently being configured. Please browse our products above or chat with us directly on WhatsApp!",
+            "recommended_products": []
+        })
+
+    live_products = list(
+        ProductListing.objects.filter(status="approved")
+        .select_related("category")
+        .values("id", "title", "price", "city", "condition", "category__name", "description")[:40]
+    )
+
+    catalog_lines = [
+        f"ID:{p['id']} | {p['title']} | Category: {p['category__name'] or 'General'} | Price: K {p['price']:,.2f} | Condition: {p['condition']} | Location: {p['city']} | Details: {p['description'][:180]}"
+        for p in live_products
+    ]
+    catalog_text = "\n".join(catalog_lines) if catalog_lines else "No products currently listed."
+
+    prompt = f"""You are NervianMarket's helpful AI Shopping & Solar Advisor in Lusaka, Zambia.
+A customer asked: "{user_question}"
+
+Here is NervianMarket's CURRENT LIVE INVENTORY:
+{catalog_text}
+
+Instructions:
+1. Give a practical, friendly, concise answer (3-5 short sentences max) tailored to Zambia (using ZMW / K for currency and practical load-shedding/appliance advice where relevant).
+2. Recommend the best matching product(s) from the LIVE INVENTORY above if available. Never invent fake products or prices. If no exact match is in stock, politely suggest what specs they should look for and invite them to contact NervianMarket on WhatsApp for special orders.
+3. Return ONLY valid JSON in this exact format (no markdown fences):
+{{"reply": "Your helpful response here", "product_ids": [1, 2]}}"""
+
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.3, "maxOutputTokens": 450},
+    }
+
+    url = "https://googleapis.com" + f"/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            raw_text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+            raw_text = raw_text.replace("```json", "").replace("```", "").strip()
+            parsed = json.loads(raw_text)
+            reply_text = parsed.get("reply", "")
+            rec_ids = parsed.get("product_ids", [])
+    except Exception:
+        return JsonResponse({
+            "reply": "Sorry, I couldn't process that right now. Please browse our products or message us on WhatsApp for quick help!",
+            "recommended_products": []
+        })
+
+    matched_products = []
+    if rec_ids:
+        qs = ProductListing.objects.filter(status="approved", pk__in=rec_ids)
+        for item in qs:
+            matched_products.append({
+                "id": item.pk,
+                "title": item.title,
+                "price": f"K {item.price:,.2f}",
+                "city": item.city,
+                "image": item.main_image.url if item.main_image else "",
+                "url": f"/ad/{item.pk}/",
+            })
+
+    return JsonResponse({
+        "reply": reply_text,
+        "recommended_products": matched_products,
+    })

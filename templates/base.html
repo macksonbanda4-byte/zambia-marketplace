@@ -98,5 +98,112 @@
     </div>
 </footer>
 <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+<!-- Floating AI Shopping Advisor Button & Modal -->
+<button type="button" class="btn btn-warning fw-bold text-dark shadow-lg rounded-pill px-3 py-2 position-fixed"
+        style="bottom: 20px; right: 20px; z-index: 1050;"
+        data-bs-toggle="modal" data-bs-target="#aiAdvisorModal">
+    <i class="fas fa-robot me-1"></i>Ask AI Advisor
+</button>
+
+<div class="modal fade" id="aiAdvisorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title fw-bold">
+                    <i class="fas fa-robot me-2"></i>NervianMarket AI Shopping Advisor
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-3">
+                <p class="small text-muted mb-2">
+                    Not sure what to buy? Ask about solar backup sizing, electronics, or your ZMW budget:
+                </p>
+                <div class="d-flex flex-wrap gap-1 mb-3">
+                    <button type="button" class="btn btn-outline-secondary btn-sm ai-quick-prompt">
+                        What can run a TV &amp; Wi-Fi during load-shedding?
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm ai-quick-prompt">
+                        Show available products under K15,000
+                    </button>
+                </div>
+
+                <div id="aiAdvisorResponseBox" class="bg-light rounded p-3 mb-3 d-none">
+                    <div id="aiAdvisorReplyText" class="small text-dark mb-2"></div>
+                    <div id="aiAdvisorProducts" class="d-flex flex-column gap-2"></div>
+                </div>
+
+                <form id="aiAdvisorForm" class="d-flex gap-2">
+                    {% csrf_token %}
+                    <input type="text" id="aiAdvisorInput" class="form-control" placeholder="Ask a product question..." required>
+                    <button type="submit" id="aiAdvisorSubmitBtn" class="btn btn-success fw-bold px-3">Ask</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.querySelectorAll(".ai-quick-prompt").forEach(btn => {
+    btn.addEventListener("click", function () {
+        document.getElementById("aiAdvisorInput").value = this.textContent.trim();
+        document.getElementById("aiAdvisorForm").dispatchEvent(new Event("submit"));
+    });
+});
+
+const aiForm = document.getElementById("aiAdvisorForm");
+if (aiForm) {
+    aiForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const input = document.getElementById("aiAdvisorInput");
+        const submitBtn = document.getElementById("aiAdvisorSubmitBtn");
+        const box = document.getElementById("aiAdvisorResponseBox");
+        const replyEl = document.getElementById("aiAdvisorReplyText");
+        const productsEl = document.getElementById("aiAdvisorProducts");
+        const csrfToken = aiForm.querySelector("[name=csrfmiddlewaretoken]").value;
+
+        const question = input.value.trim();
+        if (!question) return;
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "...";
+        box.classList.remove("d-none");
+        replyEl.innerHTML = '<span class="text-muted"><i class="fas fa-spinner fa-spin me-1"></i>Checking live stock &amp; preparing advice...</span>';
+        productsEl.innerHTML = "";
+
+        try {
+            const res = await fetch("{% url 'ai_shopping_advisor' %}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrfToken
+                },
+                body: JSON.stringify({ question })
+            });
+            const data = await res.json();
+            replyEl.textContent = data.reply || data.error || "No response received.";
+
+            if (data.recommended_products && data.recommended_products.length > 0) {
+                data.recommended_products.forEach(p => {
+                    productsEl.innerHTML += `
+                        <a href="${p.url}" class="card text-decoration-none border shadow-sm p-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <img src="${p.image}" style="width: 48px; height: 48px; object-fit: cover;" class="rounded">
+                                <div>
+                                    <div class="fw-bold text-dark small">${p.title}</div>
+                                    <div class="text-success fw-bold small">${p.price} &bull; <span class="text-muted fw-normal">${p.city}</span></div>
+                                </div>
+                            </div>
+                        </a>`;
+                });
+            }
+        } catch (err) {
+            replyEl.textContent = "Network error. Please try again.";
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Ask";
+        }
+    });
+}
+</script>
 </body>
 </html>
