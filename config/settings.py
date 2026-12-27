@@ -84,7 +84,17 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
-if os.environ.get("CLOUDINARY_URL"):
+import urllib.parse
+
+CLOUDINARY_URL = os.environ.get("CLOUDINARY_URL", "").strip()
+
+if CLOUDINARY_URL:
+    parsed_cld = urllib.parse.urlparse(CLOUDINARY_URL)
+    CLOUDINARY_STORAGE = {
+        "CLOUD_NAME": parsed_cld.hostname,
+        "API_KEY": parsed_cld.username,
+        "API_SECRET": parsed_cld.password,
+    }
     STORAGES = {
         "default": {
             "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
@@ -102,6 +112,22 @@ else:
             "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
         },
     }
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {
+        "console": {"class": "logging.StreamHandler"},
+    },
+    "loggers": {
+        "django.request": {
+            "handlers": ["console"],
+            "level": "ERROR",
+            "propagate": False,
+        },
+    },
+}
+
 
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "my_listings"
