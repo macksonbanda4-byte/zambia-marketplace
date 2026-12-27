@@ -19,7 +19,7 @@ class BrevoAPIEmailBackend(BaseEmailBackend):
                 "textContent": message.body,
             }
             req = urllib.request.Request(
-                "https://brevo.com",
+                "https://brevo.com" + "/v3/smtp/email",
                 data=json.dumps(payload).encode("utf-8"),
                 headers={
                     "accept": "application/json",
@@ -28,6 +28,7 @@ class BrevoAPIEmailBackend(BaseEmailBackend):
                 },
                 method="POST",
             )
+
             try:
                 with urllib.request.urlopen(req, timeout=10) as resp:
                     if 200 <= resp.status < 300:

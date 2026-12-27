@@ -8,6 +8,9 @@
                 <form method="post">
                     {% csrf_token %}
                     {{ form.as_p }}
+                    <div class="text-end mb-3">
+                        <a href="{% url 'password_reset' %}" class="small text-success fw-semibold">Forgot Password?</a>
+                    </div>
                     <button type="submit" class="btn btn-success w-100 fw-bold">Login</button>
                 </form>
                 <hr>
