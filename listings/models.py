@@ -1,0 +1,103 @@
+from django.db import models
+from django.contrib.auth.models import AbstractUser
+from django.utils.text import slugify
+
+ZAMBIA_CITIES = [
+    ("Lusaka", "Lusaka"),
+    ("Kitwe", "Kitwe"),
+    ("Ndola", "Ndola"),
+    ("Livingstone", "Livingstone"),
+    ("Kabwe", "Kabwe"),
+    ("Chingola", "Chingola"),
+    ("Mufulira", "Mufulira"),
+    ("Luanshya", "Luanshya"),
+    ("Chipata", "Chipata"),
+    ("Solwezi", "Solwezi"),
+    ("Kasama", "Kasama"),
+    ("Other", "Other Town"),
+]
+
+CONDITION_CHOICES = [
+    ("new", "Brand New"),
+    ("used", "Used - Good Condition"),
+    ("refurbished", "Refurbished"),
+]
+
+class SellerUser(AbstractUser):
+    business_name = models.CharField(max_length=150, blank=True, null=True)
+    phone = models.CharField(max_length=20, help_text="e.g. 0977123456 or +260977123456")
+    whatsapp_number = models.CharField(
+        max_length=20,
+        blank=True,
+        null=True,
+        help_text="Include country code without +, e.g. 260977123456"
+    )
+    city = models.CharField(max_length=50, choices=ZAMBIA_CITIES, default="Lusaka")
+    is_verified_seller = models.BooleanField(default=False)
+
+    @property
+    def clean_whatsapp(self):
+        raw = (self.whatsapp_number or self.phone or "").strip().replace("+", "").replace(" ", "").replace("-", "")
+        if raw.startswith("0") and len(raw) == 10:
+            raw = "260" + raw[1:]
+        return raw
+
+    def __str__(self):
+        return self.business_name or self.username
+
+class Category(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    slug = models.SlugField(max_length=120, unique=True, blank=True)
+    icon_class = models.CharField(max_length=50, default="fas fa-tag", help_text="FontAwesome class, e.g. fas fa-solar-panel")
+
+    class Meta:
+        verbose_name_plural = "Categories"
+        ordering = ["name"]
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.name)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name
+
+class ProductListing(models.Model):
+    STATUS_CHOICES = [
+        ("pending", "Pending Approval"),
+        ("approved", "Active / Published"),
+        ("sold", "Sold"),
+        ("rejected", "Rejected"),
+    ]
+
+    seller = models.ForeignKey(SellerUser, on_delete=models.CASCADE, related_name="listings")
+    category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, related_name="listings")
+    title = models.CharField(max_length=200)
+    description = models.TextField()
+    price = models.DecimalField(max_digits=12, decimal_places=2)
+    is_negotiable = models.BooleanField(default=True)
+    condition = models.CharField(max_length=20, choices=CONDITION_CHOICES, default="new")
+    city = models.CharField(max_length=50, choices=ZAMBIA_CITIES, default="Lusaka")
+    area = models.CharField(max_length=100, blank=True, null=True, help_text="e.g. Munali, Kabulonga, Woodlands")
+
+    main_image = models.ImageField(upload_to="marketplace/products/")
+
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="approved")
+    is_featured = models.BooleanField(default=False, help_text="Pin to top of homepage")
+    views_count = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-is_featured", "-created_at"]
+
+    def __str__(self):
+        return f"{self.title} - K{self.price}"
+
+class ProductImage(models.Model):
+    listing = models.ForeignKey(ProductListing, on_delete=models.CASCADE, related_name="extra_images")
+    image = models.ImageField(upload_to="marketplace/products/gallery/")
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Extra image for {self.listing.title}"

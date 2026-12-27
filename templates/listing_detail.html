@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{{ listing.title }} — ZambiaMarket{% endblock %}
+{% block content %}
+
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+        {% if listing.category %}
+            <li class="breadcrumb-item"><a href="{% url 'home' %}?category={{ listing.category.slug }}">{{ listing.category.name }}</a></li>
+        {% endif %}
+        <li class="breadcrumb-item active">{{ listing.title|truncatechars:40 }}</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    <!-- Left Column: Main Image + Gallery + Description -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-body p-3 text-center bg-white rounded">
+                <img id="mainPreviewImg" src="{{ listing.main_image.url }}" class="img-fluid rounded" style="max-height: 460px; object-fit: contain;" alt="{{ listing.title }}">
+
+                {% if listing.extra_images.exists %}
+                <div class="d-flex justify-content-center flex-wrap gap-2 mt-3">
+                    <img src="{{ listing.main_image.url }}" class="rounded border thumb-selector" style="width: 72px; height: 72px; object-fit: cover; cursor: pointer;">
+                    {% for extra in listing.extra_images.all %}
+                        <img src="{{ extra.image.url }}" class="rounded border thumb-selector" style="width: 72px; height: 72px; object-fit: cover; cursor: pointer;">
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <span class="badge bg-success">{{ listing.category.name|default:"General" }}</span>
+                    <span class="badge bg-secondary">{{ listing.get_condition_display }}</span>
+                    {% if listing.status == "sold" %}
+                        <span class="badge bg-danger">SOLD</span>
+                    {% endif %}
+                </div>
+
+                <h1 class="h3 fw-bold mb-2">{{ listing.title }}</h1>
+                <div class="text-muted small mb-3">
+                    <i class="fas fa-map-marker-alt text-danger me-1"></i>{{ listing.city }}{% if listing.area %}, {{ listing.area }}{% endif %}
+                    &nbsp;&bull;&nbsp; Posted {{ listing.created_at|timesince }} ago
+                    &nbsp;&bull;&nbsp; <i class="fas fa-eye me-1"></i>{{ listing.views_count }} views
+                </div>
+
+                <hr>
+                <h5 class="fw-bold">Product Description</h5>
+                <p style="white-space: pre-line;">{{ listing.description }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Price & Direct Seller Contact -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-body p-4">
+                <div class="text-muted small text-uppercase fw-bold">Asking Price</div>
+                <div class="display-6 fw-bold text-success mb-1">
+                    K {{ listing.price|floatformat:2|intcomma }}
+                </div>
+                {% if listing.is_negotiable %}
+                    <span class="badge bg-success-subtle text-success border border-success mb-3">Price is Negotiable</span>
+                {% endif %}
+
+                {% if listing.status == "sold" %}
+                    <div class="alert alert-danger fw-bold text-center mb-0">This item has been marked as SOLD.</div>
+                {% else %}
+                    {% if whatsapp_url %}
+                    <a href="{{ whatsapp_url }}" target="_blank" class="btn btn-success btn-lg w-100 fw-bold mb-2">
+                        <i class="fab fa-whatsapp me-2"></i>Chat on WhatsApp
+                    </a>
+                    {% endif %}
+                    <a href="tel:{{ listing.seller.phone }}" class="btn btn-outline-primary btn-lg w-100 fw-bold">
+                        <i class="fas fa-phone-alt me-2"></i>Call {{ listing.seller.phone }}
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+             <div class="card border-0 shadow-sm">
+         <div class="card-body p-4">
+             <div class="text-muted small text-uppercase fw-bold mb-2">Seller Information</div>
+             <h5 class="fw-bold mb-1">
+                 <a href="{% url 'seller_storefront' listing.seller.username %}" class="text-dark text-decoration-none">
+                     {{ listing.seller }}
+                 </a>
+                 {% if listing.seller.is_verified_seller %}
+                     <span class="badge bg-primary ms-1"><i class="fas fa-check-circle me-1"></i>Verified</span>
+                 {% endif %}
+             </h5>
+             <div class="text-muted small mb-2">
+                 <i class="fas fa-map-pin me-1"></i>Based in {{ listing.seller.city }}
+             </div>
+             <div class="text-muted small mb-3">
+                 Member since {{ listing.seller.date_joined|date:"M Y" }}
+             </div>
+             <a href="{% url 'seller_storefront' listing.seller.username %}" class="btn btn-outline-success btn-sm w-100 fw-semibold">
+                 <i class="fas fa-store me-1"></i>View Seller's Full Shop
+             </a>
+         </div>
+     </div>
+    </div>
+</div>
+
+<script>
+document.querySelectorAll(".thumb-selector").forEach(img => {
+    img.addEventListener("click", function () {
+        document.getElementById("mainPreviewImg").src = this.src;
+    });
+});
+</script>
+{% endblock %}

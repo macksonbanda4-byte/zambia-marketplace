@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block content %}
+
+<!-- Hero Search & Location Bar -->
+<div class="card border-0 shadow-sm bg-success text-white mb-4">
+    <div class="card-body p-4">
+        <h1 class="h3 fw-bold mb-2">Find Quality Products Across Zambia</h1>
+        <p class="mb-3 opacity-75">Browse solar systems, electronics, vehicles, hardware, and more directly from verified sellers.</p>
+        <form method="get" class="row g-2">
+            {% if selected_category %}
+                <input type="hidden" name="category" value="{{ selected_category }}">
+            {% endif %}
+            <div class="col-md-6">
+                <input type="text" name="q" value="{{ query }}" class="form-control form-control-lg" placeholder="What are you looking for? (e.g. 5kW Inverter, Lithium Battery...)">
+            </div>
+            <div class="col-md-4">
+                <select name="city" class="form-select form-select-lg">
+                    <option value="">All Towns / Cities</option>
+                    {% for c in cities %}
+                        <option value="{{ c }}" {% if selected_city == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-warning btn-lg w-100 fw-bold text-dark">
+                    <i class="fas fa-search me-1"></i>Search
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Auto-Generated Category Filter Buttons -->
+<div class="mb-4">
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'home' %}{% if selected_city %}?city={{ selected_city }}{% endif %}"
+           class="btn btn-sm {% if not selected_category %}btn-success fw-bold{% else %}btn-outline-success{% endif %}">
+            <i class="fas fa-th-large me-1"></i>All Categories
+        </a>
+        {% for cat in categories %}
+            <a href="?category={{ cat.slug }}{% if selected_city %}&city={{ selected_city }}{% endif %}{% if query %}&q={{ query }}{% endif %}"
+               class="btn btn-sm {% if selected_category == cat.slug %}btn-success fw-bold{% else %}btn-outline-success{% endif %}">
+                <i class="{{ cat.icon_class }} me-1"></i>{{ cat.name }}
+                <span class="badge {% if selected_category == cat.slug %}bg-light text-success{% else %}bg-success text-white{% endif %} ms-1">
+                    {{ cat.active_count }}
+                </span>
+            </a>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Active Filter Heading -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 fw-bold mb-0">
+        {% if active_category_obj %}{{ active_category_obj.name }}{% else %}Latest Listings{% endif %}
+        {% if selected_city %} in {{ selected_city }}{% endif %}
+    </h2>
+    {% if selected_category or selected_city or query %}
+        <a href="{% url 'home' %}" class="btn btn-sm btn-outline-secondary">Clear Filters</a>
+    {% endif %}
+</div>
+
+<!-- Listings Grid -->
+<div class="row g-3">
+    {% for item in page_obj %}
+    <div class="col-sm-6 col-md-4 col-lg-3">
+        <div class="card h-100 border-0 shadow-sm product-card">
+            <div class="position-relative">
+                <a href="{% url 'listing_detail' item.pk %}">
+                    {% if item.main_image %}
+                        <img src="{{ item.main_image.url }}" class="card-img-top product-thumb" alt="{{ item.title }}">
+                    {% else %}
+                        <div class="bg-secondary text-white d-flex align-items-center justify-content-center product-thumb">
+                            <i class="fas fa-image fa-3x"></i>
+                        </div>
+                    {% endif %}
+                </a>
+                {% if item.is_featured %}
+                    <span class="badge bg-warning text-dark position-absolute top-0 start-0 m-2 fw-bold shadow-sm">
+                        <i class="fas fa-star me-1"></i>FEATURED
+                    </span>
+                {% endif %}
+                <span class="badge bg-dark position-absolute bottom-0 end-0 m-2 opacity-75">
+                    {{ item.get_condition_display }}
+                </span>
+            </div>
+
+            <div class="card-body d-flex flex-column">
+                <div class="small text-muted mb-1">
+                    <i class="fas fa-map-marker-alt text-danger me-1"></i>{{ item.city }}{% if item.area %}, {{ item.area }}{% endif %}
+                </div>
+                <h3 class="h6 fw-bold mb-2">
+                    <a href="{% url 'listing_detail' item.pk %}" class="text-dark text-decoration-none stretched-link">
+                        {{ item.title|truncatechars:52 }}
+                    </a>
+                </h3>
+                <div class="mt-auto">
+                    <div class="fs-5 fw-bold text-success">
+                        K {{ item.price|floatformat:2|intcomma }}
+                        {% if item.is_negotiable %}<span class="badge bg-light text-muted border fw-normal small">Negotiable</span>{% endif %}
+                    </div>
+                    <div class="small text-muted mt-1">
+                        {{ item.category.name|default:"General" }} &bull; {{ item.created_at|timesince }} ago
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="card border-0 shadow-sm text-center py-5">
+            <div class="card-body">
+                <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                <h5>No products posted matching your search yet.</h5>
+                <p class="text-muted">Be the first to list an item in this category!</p>
+                <a href="{% url 'create_listing' %}" class="btn btn-success fw-bold">+ Post a Product Now</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if page_obj.has_other_pages %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_city %}&city={{ selected_city }}{% endif %}{% if query %}&q={{ query }}{% endif %}">Previous</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link text-dark fw-bold">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_city %}&city={{ selected_city }}{% endif %}{% if query %}&q={{ query }}{% endif %}">Next</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

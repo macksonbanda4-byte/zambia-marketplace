@@ -1,0 +1,234 @@
+from urllib.parse import quote
+from django.contrib import messages
+from django.contrib.auth import login, logout
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db.models import Q, F, Count
+from django.shortcuts import render, redirect, get_object_or_404
+from .models import Category, ProductListing, ProductImage, ZAMBIA_CITIES
+from .forms import SellerRegistrationForm, SellerLoginForm, ProductListingForm
+from .forms import SellerRegistrationForm, SellerLoginForm, ProductListingForm, SellerProfileForm
+from .models import SellerUser, Category, ProductListing, ProductImage, ZAMBIA_CITIES
+
+
+def home(request):
+    categories = Category.objects.annotate(
+        active_count=Count("listings", filter=Q(listings__status="approved"))
+    )
+
+    listings_qs = (
+        ProductListing.objects.filter(status="approved")
+        .select_related("seller", "category")
+        .order_by("-is_featured", "-created_at")
+    )
+
+    selected_category = request.GET.get("category", "")
+    selected_city = request.GET.get("city", "")
+    query = request.GET.get("q", "").strip()
+
+    active_category_obj = None
+    if selected_category:
+        active_category_obj = Category.objects.filter(slug=selected_category).first()
+        if active_category_obj:
+            listings_qs = listings_qs.filter(category=active_category_obj)
+
+    if selected_city:
+        listings_qs = listings_qs.filter(city=selected_city)
+
+    if query:
+        listings_qs = listings_qs.filter(
+            Q(title__icontains=query) |
+            Q(description__icontains=query) |
+            Q(area__icontains=query) |
+            Q(seller__business_name__icontains=query)
+        )
+
+    paginator = Paginator(listings_qs, 12)
+    page_obj = paginator.get_page(request.GET.get("page"))
+
+    return render(
+        request,
+        "home.html",
+        {
+            "categories": categories,
+            "page_obj": page_obj,
+            "cities": [c[0] for c in ZAMBIA_CITIES],
+            "selected_category": selected_category,
+            "active_category_obj": active_category_obj,
+            "selected_city": selected_city,
+            "query": query,
+        },
+    )
+
+
+def listing_detail(request, pk):
+    listing = get_object_or_404(
+        ProductListing.objects.select_related("seller", "category").prefetch_related("extra_images"),
+        pk=pk,
+    )
+    # Increment view counter
+    ProductListing.objects.filter(pk=pk).update(views_count=F("views_count") + 1)
+
+    wa_number = listing.seller.clean_whatsapp
+    wa_text = quote(
+        f"Hello {listing.seller}, I saw your listing '{listing.title}' (K {listing.price:,.2f}) on Zambia Marketplace. Is it still available?"
+    )
+    whatsapp_url = ("https://wa.me" + f"/{wa_number}?text={wa_text}") if wa_number else ""
+
+
+    related_listings = (
+        ProductListing.objects.filter(status="approved", category=listing.category)
+        .exclude(pk=listing.pk)[:4]
+    )
+
+    return render(
+        request,
+        "listing_detail.html",
+        {
+            "listing": listing,
+            "whatsapp_url": whatsapp_url,
+            "related_listings": related_listings,
+        },
+    )
+
+
+def register_seller(request):
+    if request.user.is_authenticated:
+        return redirect("my_listings")
+
+    if request.method == "POST":
+        form = SellerRegistrationForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            messages.success(request, "Welcome! Your seller account is ready—post your first product below.")
+            return redirect("create_listing")
+    else:
+        form = SellerRegistrationForm()
+
+    return render(request, "register.html", {"form": form})
+
+
+def login_view(request):
+    if request.method == "POST":
+        form = SellerLoginForm(request, data=request.POST)
+        if form.is_valid():
+            login(request, form.get_user())
+            return redirect(request.GET.get("next") or "my_listings")
+    else:
+        form = SellerLoginForm()
+
+    return render(request, "login.html", {"form": form})
+
+
+def logout_view(request):
+    logout(request)
+    messages.info(request, "You have been logged out.")
+    return redirect("home")
+
+
+@login_required
+def my_listings(request):
+    user_listings = (
+        ProductListing.objects.filter(seller=request.user)
+        .select_related("category")
+        .order_by("-created_at")
+    )
+    return render(request, "my_listings.html", {"listings": user_listings})
+
+
+@login_required
+def create_listing(request):
+    if request.method == "POST":
+        form = ProductListingForm(request.POST, request.FILES)
+        if form.is_valid():
+            listing = form.save(commit=False)
+            listing.seller = request.user
+            listing.save()
+
+            # Save up to 4 optional gallery images
+            extra_files = request.FILES.getlist("extra_images")[:4]
+            for img_file in extra_files:
+                ProductImage.objects.create(listing=listing, image=img_file)
+
+            messages.success(request, f"Your product '{listing.title}' is now live on the marketplace!")
+            return redirect("listing_detail", pk=listing.pk)
+    else:
+        form = ProductListingForm(initial={"city": request.user.city})
+
+    return render(request, "listing_form.html", {"form": form, "is_edit": False})
+
+
+@login_required
+def edit_listing(request, pk):
+    listing = get_object_or_404(ProductListing, pk=pk, seller=request.user)
+    if request.method == "POST":
+        form = ProductListingForm(request.POST, request.FILES, instance=listing)
+        if form.is_valid():
+            form.save()
+            extra_files = request.FILES.getlist("extra_images")[:4]
+            for img_file in extra_files:
+                ProductImage.objects.create(listing=listing, image=img_file)
+
+            messages.success(request, "Listing updated successfully.")
+            return redirect("my_listings")
+    else:
+        form = ProductListingForm(instance=listing)
+
+    return render(request, "listing_form.html", {"form": form, "listing": listing, "is_edit": True})
+
+
+@login_required
+def toggle_sold_listing(request, pk):
+    listing = get_object_or_404(ProductListing, pk=pk, seller=request.user)
+    if request.method == "POST":
+        listing.status = "approved" if listing.status == "sold" else "sold"
+        listing.save(update_fields=["status"])
+        messages.success(request, f"Listing status updated to {listing.get_status_display()}.")
+    return redirect("my_listings")
+
+
+@login_required
+def delete_listing(request, pk):
+    listing = get_object_or_404(ProductListing, pk=pk, seller=request.user)
+    if request.method == "POST":
+        listing.delete()
+        messages.success(request, "Listing deleted.")
+    return redirect("my_listings")
+@login_required
+def edit_profile(request):
+    if request.method == "POST":
+        form = SellerProfileForm(request.POST, instance=request.user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Your seller profile and contact numbers have been updated.")
+            return redirect("my_listings")
+    else:
+        form = SellerProfileForm(instance=request.user)
+
+    return render(request, "edit_profile.html", {"form": form})
+def seller_storefront(request, username):
+    seller = get_object_or_404(SellerUser, username=username)
+    listings_qs = (
+        ProductListing.objects.filter(seller=seller, status="approved")
+        .select_related("category")
+        .order_by("-is_featured", "-created_at")
+    )
+
+    paginator = Paginator(listings_qs, 12)
+    page_obj = paginator.get_page(request.GET.get("page"))
+
+    wa_number = seller.clean_whatsapp
+    wa_text = quote(f"Hello {seller}, I am browsing your shop on ZambiaMarket and would like to inquire about your products.")
+    whatsapp_url = ("https://wa.me" + f"/{wa_number}?text={wa_text}") if wa_number else ""
+
+    return render(
+        request,
+        "seller_storefront.html",
+        {
+            "seller": seller,
+            "page_obj": page_obj,
+            "total_active": listings_qs.count(),
+            "whatsapp_url": whatsapp_url,
+        },
+    )
