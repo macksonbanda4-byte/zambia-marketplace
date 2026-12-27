@@ -4,10 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Zambia Marketplace — Buy & Sell Products{% endblock %}</title>
+    <title>{% block title %}NervianMarket — Buy & Sell Products{% endblock %}</title>
     {% block extra_head %}
-    <meta property="og:site_name" content="ZambiaMarket">
-    <meta property="og:title" content="ZambiaMarket — Buy & Sell Products Across Zambia">
+    <meta property="og:site_name" content="NervianMarket">
+    <meta property="og:title" content="NervianMarket — Buy & Sell Products Across Zambia">
     <meta property="og:description" content="Browse solar systems, electronics, phones, vehicles, and hardware from verified sellers across Zambia.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ request.build_absolute_uri }}">
@@ -26,7 +26,7 @@
 <nav class="navbar navbar-expand-lg navbar-dark bg-success shadow-sm sticky-top">
     <div class="container">
         <a class="navbar-brand fw-bold fs-4" href="{% url 'home' %}">
-            <i class="fas fa-store me-2"></i>ZambiaMarket
+            <i class="fas fa-store me-2"></i>NervianMarket
         </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#marketNav">
             <span class="navbar-toggler-icon"></span>
@@ -77,7 +77,7 @@
 
 <footer class="bg-dark text-light py-4 mt-5">
     <div class="container text-center small">
-        <div class="fw-bold mb-1">ZambiaMarket — Buy & Sell Solar, Electronics, Vehicles & More Across Zambia</div>
+        <div class="fw-bold mb-1">NervianMarket — Buy & Sell Solar, Electronics, Vehicles & More Across Zambia</div>
         <div class="text-secondary">&copy; {% now "Y" %} All Rights Reserved.</div>
     </div>
 <footer class="bg-white border-top mt-5 py-4">
@@ -91,10 +91,9 @@
         {% endif %}
     </div>
 </footer>
-
 <footer class="bg-white border-top mt-5 py-4">
     <div class="container text-center text-muted small">
-        &copy; {% now "Y" %} Zambia Marketplace &mdash; Buy &amp; Sell Across Zambia
+        &copy; {% now "Y" %} NervianMarket &mdash; Buy &amp; Sell Across Zambia
         &bull; <a href="{% url 'login' %}" class="text-muted text-decoration-none">Admin</a>
     </div>
 </footer>

@@ -11,9 +11,9 @@ class BrevoAPIEmailBackend(BaseEmailBackend):
 
         sent_count = 0
         for message in email_messages:
-            from_email = message.from_email or os.environ.get("DEFAULT_FROM_EMAIL", "noreply@zambiamarket.com")
+            from_email = message.from_email or os.environ.get("DEFAULT_FROM_EMAIL", "noreply@NervianMarket.com")
             payload = {
-                "sender": {"email": from_email, "name": "ZambiaMarket"},
+                "sender": {"email": from_email, "name": "NervianMarket"},
                 "to": [{"email": addr} for addr in message.to],
                 "subject": message.subject,
                 "textContent": message.body,

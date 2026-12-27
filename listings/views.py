@@ -106,12 +106,12 @@ def listing_detail(request, pk):
 
     wa_number = listing.seller.clean_whatsapp
     wa_text = quote(
-        f"Hello {listing.seller}, I saw your listing '{listing.title}' (K {listing.price:,.2f}) on Zambia Marketplace. Is it still available?"
+        f"Hello {listing.seller}, I saw your listing '{listing.title}' (K {listing.price:,.2f}) on NervianMarket. Is it still available?"
     )
     whatsapp_url = ("https://wa.me" + f"/{wa_number}?text={wa_text}") if wa_number else ""
 
     listing_full_url = request.build_absolute_uri()
-    share_text = quote(f"Check out {listing.title} for K {listing.price:,.2f} on ZambiaMarket: {listing_full_url}")
+    share_text = quote(f"Check out {listing.title} for K {listing.price:,.2f} on NervianMarket: {listing_full_url}")
     share_whatsapp_url = "https://wa.me" + f"/?text={share_text}"
 
 
@@ -258,7 +258,7 @@ def seller_storefront(request, username):
     page_obj = paginator.get_page(request.GET.get("page"))
 
     wa_number = seller.clean_whatsapp
-    wa_text = quote(f"Hello {seller}, I am browsing your shop on ZambiaMarket and would like to inquire about your products.")
+    wa_text = quote(f"Hello {seller}, I am browsing your shop on NervianMarket and would like to inquire about your products.")
     whatsapp_url = ("https://wa.me" + f"/{wa_number}?text={wa_text}") if wa_number else ""
 
     return render(
