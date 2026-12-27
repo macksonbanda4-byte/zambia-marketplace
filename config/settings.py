@@ -134,8 +134,11 @@ LOGIN_REDIRECT_URL = "my_listings"
 LOGOUT_REDIRECT_URL = "home"
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-CSRF_TRUSTED_ORIGINS = ["https://*.up.railway.app"]
-
+CSRF_TRUSTED_ORIGINS = [
+    "https://*.up.railway.app",
+    "https://yourdomain.co.zm",
+    "https://yourdomain.co.zm",
+]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 EMAIL_BACKEND = "listings.email_backend.BrevoAPIEmailBackend"

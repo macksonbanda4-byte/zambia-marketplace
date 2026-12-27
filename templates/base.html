@@ -32,12 +32,12 @@
             <span class="navbar-toggler-icon"></span>
         </button>
 
-        <div class="collapse navbar-collapse" id="marketNav">
+            <div class="collapse navbar-collapse" id="marketNav">
             <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                 <li class="nav-item">
-                    <a class="nav-link fw-semibold" href="{% url 'home' %}">Browse Ads</a>
+                    <a class="nav-link fw-semibold" href="{% url 'home' %}">Browse Products</a>
                 </li>
-                {% if request.user.is_authenticated %}
+                {% if request.user.is_authenticated and request.user.is_staff %}
                 <li class="nav-item">
                     <a class="nav-link fw-semibold" href="{% url 'my_listings' %}">My Listings</a>
                 </li>
@@ -45,21 +45,17 @@
             </ul>
 
             <div class="d-flex align-items-center gap-2">
-                <a href="{% url 'create_listing' %}" class="btn btn-warning fw-bold text-dark">
-                    <i class="fas fa-plus-circle me-1"></i>Post Product
-                </a>
-
-                {% if request.user.is_authenticated %}
+                {% if request.user.is_authenticated and request.user.is_staff %}
+                    <a href="{% url 'create_listing' %}" class="btn btn-warning fw-bold text-dark">
+                        <i class="fas fa-plus-circle me-1"></i>Post Product
+                    </a>
                     <span class="text-white small d-none d-md-inline ms-2">
-                        <i class="fas fa-user-circle me-1"></i>{{ request.user.username }}
+                        <i class="fas fa-user-shield me-1"></i>{{ request.user.username }}
                     </span>
                     <form method="post" action="{% url 'logout' %}" class="m-0">
                         {% csrf_token %}
                         <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
                     </form>
-                {% else %}
-                    <a href="{% url 'login' %}" class="btn btn-outline-light btn-sm">Login</a>
-                    <a href="{% url 'register' %}" class="btn btn-light btn-sm fw-semibold text-success">Sell / Register</a>
                 {% endif %}
             </div>
         </div>

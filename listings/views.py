@@ -10,6 +10,7 @@ from .forms import SellerRegistrationForm, SellerLoginForm, ProductListingForm
 from .forms import SellerRegistrationForm, SellerLoginForm, ProductListingForm, SellerProfileForm
 from .models import SellerUser, Category, ProductListing, ProductImage, ZAMBIA_CITIES
 from decimal import Decimal, InvalidOperation
+from django.http import HttpResponseForbidden
 
 def home(request):
     categories = Category.objects.annotate(
@@ -266,3 +267,81 @@ def seller_storefront(request, username):
             "whatsapp_url": whatsapp_url,
         },
     )
+
+def register_seller(request):
+    messages.info(request, "Public seller registration is currently closed. Contact the administrator.")
+    return redirect("home")
+
+@login_required
+def my_listings(request):
+    if not request.user.is_staff:
+        return HttpResponseForbidden("Only authorized store administrators can manage listings.")
+    user_listings = (
+        ProductListing.objects.filter(seller=request.user)
+        .select_related("category")
+        .order_by("-created_at")
+    )
+    return render(request, "my_listings.html", {"listings": user_listings})
+
+@login_required
+def create_listing(request):
+    if not request.user.is_staff:
+        return HttpResponseForbidden("Only authorized store administrators can post products.")
+    if request.method == "POST":
+        form = ProductListingForm(request.POST, request.FILES)
+        if form.is_valid():
+            listing = form.save(commit=False)
+            listing.seller = request.user
+            listing.save()
+
+            extra_files = request.FILES.getlist("extra_images")[:4]
+            for img_file in extra_files:
+                ProductImage.objects.create(listing=listing, image=img_file)
+
+            messages.success(request, f"Your product '{listing.title}' is now live!")
+            return redirect("listing_detail", pk=listing.pk)
+    else:
+        form = ProductListingForm(initial={"city": request.user.city})
+
+    return render(request, "listing_form.html", {"form": form, "is_edit": False})
+
+@login_required
+def edit_listing(request, pk):
+    if not request.user.is_staff:
+        return HttpResponseForbidden("Only authorized store administrators can edit products.")
+    listing = get_object_or_404(ProductListing, pk=pk)
+    if request.method == "POST":
+        form = ProductListingForm(request.POST, request.FILES, instance=listing)
+        if form.is_valid():
+            form.save()
+            extra_files = request.FILES.getlist("extra_images")[:4]
+            for img_file in extra_files:
+                ProductImage.objects.create(listing=listing, image=img_file)
+
+            messages.success(request, "Listing updated successfully.")
+            return redirect("my_listings")
+    else:
+        form = ProductListingForm(instance=listing)
+
+    return render(request, "listing_form.html", {"form": form, "listing": listing, "is_edit": True})
+
+@login_required
+def toggle_sold_listing(request, pk):
+    if not request.user.is_staff:
+        return HttpResponseForbidden("Only authorized store administrators can update products.")
+    listing = get_object_or_404(ProductListing, pk=pk)
+    if request.method == "POST":
+        listing.status = "approved" if listing.status == "sold" else "sold"
+        listing.save(update_fields=["status"])
+        messages.success(request, f"Listing status updated to {listing.get_status_display()}.")
+    return redirect("my_listings")
+
+@login_required
+def delete_listing(request, pk):
+    if not request.user.is_staff:
+        return HttpResponseForbidden("Only authorized store administrators can delete products.")
+    listing = get_object_or_404(ProductListing, pk=pk)
+    if request.method == "POST":
+        listing.delete()
+        messages.success(request, "Listing deleted.")
+    return redirect("my_listings")
