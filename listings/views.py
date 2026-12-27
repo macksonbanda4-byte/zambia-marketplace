@@ -410,8 +410,13 @@ Instructions:
 
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.3, "maxOutputTokens": 600},
+        "generationConfig": {
+            "temperature": 0.3,
+            "maxOutputTokens": 1500,
+            "responseMimeType": "application/json",
+        },
     }
+
 
     host = "generativelanguage" + ".googleapis.com"
     models_to_try = [
