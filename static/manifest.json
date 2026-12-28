@@ -1,0 +1,25 @@
+{
+  "name": "NervianMarket — Buy & Sell Across Zambia",
+  "short_name": "NervianMarket",
+  "description": "Shop solar systems, electronics, phones, vehicles, hardware, and fashion across Zambia with WhatsApp ordering and Mobile Money.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#198754",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/static/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

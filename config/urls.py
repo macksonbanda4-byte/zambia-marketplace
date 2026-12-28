@@ -17,6 +17,31 @@ def robots_txt(request):
     sitemap_url = request.build_absolute_uri("/sitemap.xml")
     content = f"User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /my-listings/\nSitemap: {sitemap_url}\n"
     return HttpResponse(content, content_type="text/plain")
+def service_worker(request):
+    js_code = """
+const CACHE_NAME = 'nervianmarket-pwa-v1';
+const OFFLINE_URLS = ['/'];
+
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(cache => cache.addAll(OFFLINE_URLS))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(self.clients.claim());
+});
+
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    fetch(event.request).catch(() => caches.match(event.request))
+  );
+});
+"""
+    return HttpResponse(js_code, content_type="application/javascript")
+
 
 
 
@@ -50,6 +75,8 @@ urlpatterns = [
     path("item/<int:pk>/order/", views.place_customer_order, name="place_customer_order"),
     path("orders/", views.customer_orders_list, name="customer_orders_list"),
     path("orders/<int:pk>/status/", views.update_order_status, name="update_order_status"),
+    path("service-worker.js", service_worker, name="service_worker"),
+
 
 
 

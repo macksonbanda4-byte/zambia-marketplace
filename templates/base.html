@@ -6,6 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}NervianMarket — Buy & Sell Products{% endblock %}</title>
     <meta name="google-site-verification" content="9fOSVu0Ku25-0FXQuq1X5n-DCdXFbvfDG-Z4h-xdH1E" />
+     <link rel="manifest" href="{% static 'manifest.json' %}">
+    <meta name="theme-color" content="#198754">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="NervianMarket">
+    <link rel="apple-touch-icon" href="{% static 'icons/icon-192.png' %}">
+
 
     {% block extra_head %}
     <meta property="og:site_name" content="NervianMarket">
@@ -90,6 +97,10 @@
             <a href="{% url 'my_listings' %}" class="text-success fw-semibold text-decoration-none">Manage Listings</a>
         {% else %}
             <a href="{% url 'login' %}" class="text-muted text-decoration-none">Staff Login</a>
+             <span id="pwaInstallWrapper" class="d-none">
+         &bull; <a href="#" id="pwaInstallBtn" class="text-success fw-bold text-decoration-none"><i class="fas fa-download me-1"></i>Install App</a>
+           </span>
+
         {% endif %}
     </div>
 </footer>
