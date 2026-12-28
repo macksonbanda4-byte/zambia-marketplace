@@ -97,6 +97,7 @@
         &bull; <a href="{% url 'login' %}" class="text-muted text-decoration-none">Admin</a>
     </div>
 </footer>
+
 <!-- Saved / Wishlist Modal -->
 <div class="modal fade" id="wishlistModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -113,14 +114,15 @@
                 </div>
                 <div id="wishlistItemsContainer" class="d-flex flex-column gap-2"></div>
             </div>
-                   <div class="modal-footer justify-content-between">
-             <button type="button" id="clearWishlistBtn" class="btn btn-outline-danger btn-sm d-none">Clear All</button>
-             <div class="d-flex gap-2 ms-auto">
-                 <a href="#" id="buyWishlistWhatsAppBtn" target="_blank" class="btn btn-success btn-sm fw-bold d-none">
-                     <i class="fab fa-whatsapp me-1"></i>Buy on WhatsApp
-                 </a>
-                 <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
-             </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" id="clearWishlistBtn" class="btn btn-outline-danger btn-sm d-none">Clear All</button>
+                <div class="d-flex gap-2 ms-auto">
+                    <a href="#" id="buyWishlistWhatsAppBtn" target="_blank" class="btn btn-success btn-sm fw-bold d-none">
+                        <i class="fab fa-whatsapp me-1"></i>Buy on WhatsApp
+                    </a>
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -172,43 +174,44 @@
             }
         });
 
-     const container = document.getElementById("wishlistItemsContainer");
-     const emptyMsg = document.getElementById("wishlistEmptyMsg");
-     const clearBtn = document.getElementById("clearWishlistBtn");
-     const buyWaBtn = document.getElementById("buyWishlistWhatsAppBtn");
-     if (!container) return;
+        const container = document.getElementById("wishlistItemsContainer");
+        const emptyMsg = document.getElementById("wishlistEmptyMsg");
+        const clearBtn = document.getElementById("clearWishlistBtn");
+        const buyWaBtn = document.getElementById("buyWishlistWhatsAppBtn");
+        if (!container) return;
 
-     container.innerHTML = "";
-     if (list.length === 0) {
-         if (emptyMsg) emptyMsg.classList.remove("d-none");
-         if (clearBtn) clearBtn.classList.add("d-none");
-         if (buyWaBtn) buyWaBtn.classList.add("d-none");
-     } else {
-         if (emptyMsg) emptyMsg.classList.add("d-none");
-         if (clearBtn) clearBtn.classList.remove("d-none");
-         if (buyWaBtn) {
-             buyWaBtn.classList.remove("d-none");
-             const summaryLines = list.map((item, i) => `${i + 1}. ${item.title} (${item.price})`).join("\n");
-             const msg = encodeURIComponent(`Hello Nervian Enterprise, I would like to buy these saved items from NervianMarket:\n\n${summaryLines}\n\nPlease confirm availability and delivery.`);
-             buyWaBtn.href = "https://wa.me" + `/260968015231?text=${msg}`;
-         }
-         list.forEach(item => {
-             container.innerHTML += `
-                 <div class="card border shadow-sm p-2">
-                     <div class="d-flex align-items-center justify-content-between gap-2">
-                         <a href="${item.url}" class="d-flex align-items-center gap-2 text-decoration-none flex-grow-1">
-                             <img src="${item.image}" style="width: 52px; height: 52px; object-fit: cover;" class="rounded">
-                             <div>
-                                 <div class="fw-bold text-dark small">${item.title}</div>
-                                 <div class="text-success fw-bold small">${item.price} &bull; <span class="text-muted fw-normal">${item.city}</span></div>
-                             </div>
-                         </a>
-                         <button type="button" class="btn btn-outline-danger btn-sm remove-wishlist-item" data-id="${item.id}" title="Remove">
-                             <i class="fas fa-trash"></i>
-                         </button>
-                     </div>
-                 </div>`;
-         });
+        container.innerHTML = "";
+        if (list.length === 0) {
+            if (emptyMsg) emptyMsg.classList.remove("d-none");
+            if (clearBtn) clearBtn.classList.add("d-none");
+            if (buyWaBtn) buyWaBtn.classList.add("d-none");
+        } else {
+            if (emptyMsg) emptyMsg.classList.add("d-none");
+            if (clearBtn) clearBtn.classList.remove("d-none");
+            if (buyWaBtn) {
+                buyWaBtn.classList.remove("d-none");
+                const summaryLines = list.map((item, i) => `${i + 1}. ${item.title} (${item.price})`).join("\n");
+                const msg = encodeURIComponent(`Hello Nervian Enterprise, I would like to buy these saved items from NervianMarket:\n\n${summaryLines}\n\nPlease confirm availability and delivery.`);
+                buyWaBtn.href = "https://wa.me" + `/260968015231?text=${msg}`;
+            }
+            list.forEach(item => {
+                container.innerHTML += `
+                    <div class="card border shadow-sm p-2">
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                            <a href="${item.url}" class="d-flex align-items-center gap-2 text-decoration-none flex-grow-1">
+                                <img src="${item.image}" style="width: 52px; height: 52px; object-fit: cover;" class="rounded">
+                                <div>
+                                    <div class="fw-bold text-dark small">${item.title}</div>
+                                    <div class="text-success fw-bold small">${item.price} &bull; <span class="text-muted fw-normal">${item.city}</span></div>
+                                </div>
+                            </a>
+                            <button type="button" class="btn btn-outline-danger btn-sm remove-wishlist-item" data-id="${item.id}" title="Remove">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>`;
+            });
+
             container.querySelectorAll(".remove-wishlist-item").forEach(btn => {
                 btn.addEventListener("click", function () {
                     const updated = getWishlist().filter(x => String(x.id) !== String(this.dataset.id));
