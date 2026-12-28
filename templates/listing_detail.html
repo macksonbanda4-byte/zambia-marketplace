@@ -93,13 +93,13 @@
                 <div class="text-muted small text-uppercase fw-bold">Asking Price</div>
                 <div class="display-6 fw-bold text-success mb-1">
                     K {{ listing.price|floatformat:2|intcomma }}
-                    <div class="d-flex flex-wrap gap-1 mb-3">
-                 <span class="badge {% if listing.stock_status == 'in_stock' %}bg-success{% elif listing.stock_status == 'limited' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %}">
-                     <i class="fas fa-box-open me-1"></i>{{ listing.get_stock_status_display }}
-                 </span>
-                 <span class="badge bg-light text-dark border">
-                     <i class="fas fa-truck text-success me-1"></i>{{ listing.get_delivery_option_display }}
-                 </span>
+                     <div class="d-flex flex-wrap gap-1 mb-3">
+                    <span class="badge {% if listing.stock_status == 'in_stock' %}bg-success{% elif listing.stock_status == 'limited' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %}">
+                        <i class="fas fa-box-open me-1"></i>{{ listing.get_stock_status_display }}
+                    </span>
+                    <span class="badge bg-light text-dark border text-wrap text-start lh-sm">
+                        <i class="fas fa-truck text-success me-1"></i>{{ listing.get_delivery_option_display }}
+                    </span>
              </div>
                 {% if listing.is_negotiable %}
                     <span class="badge bg-success-subtle text-success border border-success mb-3">Price is Negotiable</span>
