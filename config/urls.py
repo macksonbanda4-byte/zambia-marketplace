@@ -43,6 +43,8 @@ urlpatterns = [
     path("sitemap.xml", sitemap, {"sitemaps": sitemaps_dict}, name="django.contrib.sitemaps.views.sitemap"),
     path("robots.txt", robots_txt, name="robots_txt"),
     path("request-item/", views.submit_product_request, name="submit_product_request"),
+    path("item/<int:pk>/quote-pdf/", views.download_quote_pdf, name="download_quote_pdf"),
+
 
 
 

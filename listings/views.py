@@ -582,4 +582,92 @@ def submit_product_request(request):
         f"Request received for '{item_name}'! Our Lusaka sourcing team will contact you on WhatsApp ({whatsapp}) shortly."
     )
     return redirect("home")
+import io
+from datetime import timedelta
+from django.http import FileResponse
+from django.utils import timezone
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.pdfgen import canvas
+
+def download_quote_pdf(request, pk):
+    listing = get_object_or_404(ProductListing, pk=pk, status="approved")
+    buffer = io.BytesIO()
+    p = canvas.Canvas(buffer, pagesize=A4)
+    width, height = A4
+
+    # Header Banner
+    p.setFillColorRGB(0.09, 0.53, 0.33)
+    p.rect(0, height - 95, width, 95, fill=1, stroke=0)
+
+    p.setFillColor(colors.white)
+    p.setFont("Helvetica-Bold", 20)
+    p.drawString(45, height - 45, "NervianMarket")
+    p.setFont("Helvetica", 10)
+    p.drawString(45, height - 65, "Official Proforma Price Quotation | Lusaka, Zambia")
+
+    p.setFont("Helvetica-Bold", 12)
+    p.drawRightString(width - 45, height - 45, f"QUOTE #NM-{listing.pk:04d}")
+    p.setFont("Helvetica", 9)
+    today = timezone.localdate()
+    valid_until = today + timedelta(days=7)
+    p.drawRightString(width - 45, height - 62, f"Date: {today.strftime('%d %b %Y')}")
+    p.drawRightString(width - 45, height - 76, f"Valid Until: {valid_until.strftime('%d %b %Y')}")
+
+    # Seller & Product Info
+    y = height - 135
+    p.setFillColor(colors.black)
+    p.setFont("Helvetica-Bold", 11)
+    p.drawString(45, y, "SUPPLIER DETAILS")
+    p.setFont("Helvetica", 10)
+    p.drawString(45, y - 18, f"Business: {listing.seller}")
+    p.drawString(45, y - 34, f"Location: {listing.city}{', ' + listing.area if listing.area else ''}")
+    p.drawString(45, y - 50, f"Phone / WhatsApp: {listing.seller.phone}")
+
+    # Table Header
+    y -= 90
+    p.setFillColorRGB(0.94, 0.96, 0.97)
+    p.rect(45, y - 22, width - 90, 24, fill=1, stroke=0)
+    p.setFillColor(colors.black)
+    p.setFont("Helvetica-Bold", 10)
+    p.drawString(55, y - 14, "ITEM DESCRIPTION")
+    p.drawString(330, y - 14, "CONDITION")
+    p.drawRightString(width - 55, y - 14, "AMOUNT (ZMW)")
+
+    # Item Row
+    y -= 48
+    p.setFont("Helvetica-Bold", 11)
+    p.drawString(55, y, listing.title[:48])
+    p.setFont("Helvetica", 10)
+    p.drawString(330, y, listing.get_condition_display())
+    p.setFont("Helvetica-Bold", 11)
+    p.drawRightString(width - 55, y, f"K {listing.price:,.2f}")
+
+    y -= 20
+    p.setFont("Helvetica", 9)
+    p.setFillColor(colors.darkgray)
+    p.drawString(55, y, f"Availability: {listing.get_stock_status_display()} | Delivery: {listing.get_delivery_option_display()}")
+
+    # Total Box
+    y -= 45
+    p.setStrokeColor(colors.lightgrey)
+    p.line(45, y + 18, width - 45, y + 18)
+    p.setFillColorRGB(0.09, 0.53, 0.33)
+    p.setFont("Helvetica-Bold", 13)
+    p.drawRightString(width - 55, y - 5, f"TOTAL QUOTE: K {listing.price:,.2f}")
+
+    # Notes Footer
+    y -= 55
+    p.setFillColor(colors.black)
+    p.setFont("Helvetica-Bold", 10)
+    p.drawString(45, y, "Terms & Ordering Instructions:")
+    p.setFont("Helvetica", 9)
+    p.drawString(45, y - 16, "1. Confirm stock availability via WhatsApp or phone before making payment.")
+    p.drawString(45, y - 30, "2. Delivery fees outside Lusaka Central may vary depending on courier destination.")
+    p.drawString(45, y - 44, "3. Generated online via NervianMarket (nervianmarket.up.railway.app).")
+
+    p.showPage()
+    p.save()
+    buffer.seek(0)
+    return FileResponse(buffer, as_attachment=True, filename=f"NervianMarket_Quote_{listing.pk}.pdf")
 
