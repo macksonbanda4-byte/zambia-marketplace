@@ -25,6 +25,8 @@ urlpatterns = [
     path("password-reset-confirm/<uidb64>/<token>/", auth_views.PasswordResetConfirmView.as_view(template_name="password_reset_confirm.html"), name="password_reset_confirm"),
     path("password-reset-complete/", auth_views.PasswordResetCompleteView.as_view(template_name="password_reset_complete.html"), name="password_reset_complete"),
     path("api/ai-advisor/", views.ai_shopping_advisor, name="ai_shopping_advisor"),
+     path("api/ai-generate-description/", views.ai_generate_description, name="ai_generate_description"),
+
 
 
 

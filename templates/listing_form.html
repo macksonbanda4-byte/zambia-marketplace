@@ -18,13 +18,69 @@
                         <input type="file" name="extra_images" class="form-control" accept="image/*" multiple>
                         <div class="form-text">Hold Ctrl (or select multiple on phone) to attach extra angles or specs photos.</div>
                     </div>
+                         <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="form-label fw-bold mb-0">Product Description</label>
+                        <button type="button" id="aiWriteDescBtn" class="btn btn-outline-success btn-sm fw-semibold">
+                            <i class="fas fa-magic me-1"></i>Write Description with AI
+                        </button>
+                    </div>
+                    <div id="aiDescStatus" class="small text-muted mb-2 d-none"></div>
+
 
                     <button type="submit" class="btn btn-success btn-lg w-100 fw-bold">
                         {% if is_edit %}Save Changes{% else %}Publish Product Now{% endif %}
                     </button>
                 </form>
             </div>
-        </div>
-    </div>
-</div>
+<script>
+const aiDescBtn = document.getElementById("aiWriteDescBtn");
+if (aiDescBtn) {
+    aiDescBtn.addEventListener("click", async function () {
+        const titleInput = document.querySelector("[name='title']");
+        const catSelect = document.querySelector("[name='category']");
+        const condSelect = document.querySelector("[name='condition']");
+        const descTextarea = document.querySelector("[name='description']");
+        const csrfToken = document.querySelector("[name='csrfmiddlewaretoken']").value;
+        const statusEl = document.getElementById("aiDescStatus");
+
+        const title = titleInput ? titleInput.value.trim() : "";
+        if (!title) {
+            alert("Please enter the Product Title first so AI knows what to write about!");
+            if (titleInput) titleInput.focus();
+            return;
+        }
+
+        const category = catSelect && catSelect.selectedIndex >= 0 ? catSelect.options[catSelect.selectedIndex].text : "";
+        const condition = condSelect && condSelect.selectedIndex >= 0 ? condSelect.options[condSelect.selectedIndex].text : "";
+        const notes = descTextarea ? descTextarea.value.trim() : "";
+
+        aiDescBtn.disabled = true;
+        statusEl.classList.remove("d-none");
+        statusEl.innerHTML = '<i class="fas fa-spinner fa-spin me-1 text-success"></i>Generating polished description...';
+
+        try {
+            const res = await fetch("{% url 'ai_generate_description' %}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrfToken
+                },
+                body: JSON.stringify({ title, category, condition, notes })
+            });
+            const data = await res.json();
+            if (data.description) {
+                descTextarea.value = data.description;
+                statusEl.innerHTML = '<i class="fas fa-check-circle me-1 text-success"></i>Description generated! You can edit any line before saving.';
+            } else {
+                statusEl.innerHTML = `<span class="text-danger">${data.error || "Could not generate description."}</span>`;
+            }
+        } catch (err) {
+            statusEl.innerHTML = '<span class="text-danger">Network error. Please try again.</span>';
+        } finally {
+            aiDescBtn.disabled = false;
+        }
+    });
+}
+</script>
+
 {% endblock %}

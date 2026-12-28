@@ -484,3 +484,68 @@ Instructions:
         "reply": reply_text,
         "recommended_products": matched_products,
     })
+@login_required
+@require_POST
+def ai_generate_description(request):
+    if not request.user.is_staff:
+        return JsonResponse({"error": "Unauthorized"}, status=403)
+
+    try:
+        body = json.loads(request.body.decode("utf-8"))
+        title = body.get("title", "").strip()
+        category = body.get("category", "").strip()
+        condition = body.get("condition", "").strip()
+        notes = body.get("notes", "").strip()
+    except Exception:
+        return JsonResponse({"error": "Invalid request."}, status=400)
+
+    if not title:
+        return JsonResponse({"error": "Please type a product title first."}, status=400)
+
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        return JsonResponse({"error": "GEMINI_API_KEY is not set on the server."}, status=500)
+
+    prompt = f"""You are an expert e-commerce copywriter for NervianMarket in Zambia.
+Write a clean, persuasive, easy-to-read product description for a listing with these details:
+- Product Title: {title}
+- Category: {category or 'General'}
+- Condition: {condition or 'Brand New'}
+- Seller Notes / Specs: {notes or 'None provided'}
+
+Instructions:
+1. Start with 1–2 engaging sentences highlighting the main benefit for a buyer in Zambia.
+2. Follow with 4–6 concise bullet points (using "• ") listing key features, specs, or what's included.
+3. End with a short friendly call-to-action inviting the buyer to chat on WhatsApp or call to confirm availability and delivery/pickup in Zambia.
+4. Keep the tone trustworthy, clear, and natural. Do not invent fake warranty lengths or fake specs not implied by the title/notes. Return plain text only (no markdown bold asterisks **)."""
+
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.4, "maxOutputTokens": 800},
+    }
+
+    host = "generativelanguage" + ".googleapis.com"
+    models_to_try = [
+        "gemini-2.5-flash-lite",
+        "gemini-3-flash-preview",
+        "gemini-2.0-flash",
+    ]
+
+    for model_name in models_to_try:
+        url = f"https://{host}/v1beta/models/{model_name}:generateContent?key={api_key}"
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                description_text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+                return JsonResponse({"description": description_text})
+        except Exception:
+            continue
+
+    return JsonResponse({"error": "AI generator is busy right now. Please try again in a moment."}, status=502)
+
