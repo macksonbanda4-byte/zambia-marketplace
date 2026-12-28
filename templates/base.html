@@ -204,5 +204,18 @@ if (aiForm) {
     });
 }
 </script>
+             <li class="nav-item">
+                 <a class="nav-link fw-semibold" href="{% url 'home' %}">Browse Products</a>
+             </li>
+             <li class="nav-item">
+                 <a class="nav-link fw-semibold" href="#" data-bs-toggle="modal" data-bs-target="#wishlistModal">
+                     <i class="fas fa-heart text-warning me-1"></i>Saved <span id="wishlistNavBadge" class="badge bg-warning text-dark ms-1">0</span>
+                 </a>
+             </li>
+             {% if request.user.is_authenticated and request.user.is_staff %}
+             <li class="nav-item">
+                 <a class="nav-link fw-semibold" href="{% url 'my_listings' %}">My Listings</a>
+             </li>
+             {% endif %}
 </body>
 </html>
