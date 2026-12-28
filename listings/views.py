@@ -27,7 +27,7 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 from .models import Category, CustomerOrder, ProductImage, ProductListing, ProductRequest, SellerUser, ZAMBIA_CITIES
-from .models import ProductRequest
+
 
 
 
