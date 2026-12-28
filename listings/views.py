@@ -406,10 +406,11 @@ Here is NervianMarket's CURRENT LIVE INVENTORY:
 {catalog_text}
 
 Instructions:
-1. Give a practical, friendly, concise answer (3-5 short sentences max) tailored to Zambia (using ZMW / K for currency and practical load-shedding/appliance advice where relevant).
-2. Recommend the best matching product(s) from the LIVE INVENTORY above if available. Never invent fake products or prices. If no exact match is in stock, politely suggest what specs they should look for and invite them to contact NervianMarket on WhatsApp for special orders.
-3. Return ONLY valid JSON in this exact format (no markdown fences):
-{{"reply": "Your helpful response here", "product_ids": [1]}}"""
+1. NervianMarket is a general marketplace across Zambia covering electronics, phones & laptops, solar & energy, vehicles, construction & hardware, home & furniture, fashion/clothing, and more. Never claim that NervianMarket specializes only in solar.
+2. Give a helpful, friendly, concise answer (3-4 short sentences max) using ZMW (K) for currency.
+3. Only include product IDs in "product_ids" if they genuinely match what the customer is looking for. If nothing in the CURRENT LIVE INVENTORY matches their request (for example, if they ask for clothes and none are listed yet), leave "product_ids" as [] (empty), do NOT push unrelated products, and politely let them know those items aren't listed yet while inviting them to check back soon or message NervianMarket on WhatsApp for sourcing/special orders.
+4. Return ONLY valid JSON in this exact format (no markdown fences):
+{{"reply": "Your helpful response here", "product_ids": []}}"""
 
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
