@@ -4,6 +4,20 @@ from django.contrib import admin
 from django.urls import path
 from listings import views
 from django.contrib.auth import views as auth_views
+from django.contrib.sitemaps.views import sitemap
+from django.http import HttpResponse
+from listings.sitemaps import ProductListingSitemap, StaticViewSitemap
+
+sitemaps_dict = {
+    "static": StaticViewSitemap,
+    "products": ProductListingSitemap,
+}
+
+def robots_txt(request):
+    sitemap_url = request.build_absolute_uri("/sitemap.xml")
+    content = f"User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /my-listings/\nSitemap: {sitemap_url}\n"
+    return HttpResponse(content, content_type="text/plain")
+
 
 
 urlpatterns = [
@@ -25,7 +39,11 @@ urlpatterns = [
     path("password-reset-confirm/<uidb64>/<token>/", auth_views.PasswordResetConfirmView.as_view(template_name="password_reset_confirm.html"), name="password_reset_confirm"),
     path("password-reset-complete/", auth_views.PasswordResetCompleteView.as_view(template_name="password_reset_complete.html"), name="password_reset_complete"),
     path("api/ai-advisor/", views.ai_shopping_advisor, name="ai_shopping_advisor"),
-     path("api/ai-generate-description/", views.ai_generate_description, name="ai_generate_description"),
+    path("api/ai-generate-description/", views.ai_generate_description, name="ai_generate_description"),
+    path("sitemap.xml", sitemap, {"sitemaps": sitemaps_dict}, name="django.contrib.sitemaps.views.sitemap"),
+    path("robots.txt", robots_txt, name="robots_txt"),
+    path("request-item/", views.submit_product_request, name="submit_product_request"),
+
 
 
 

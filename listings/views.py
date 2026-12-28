@@ -18,6 +18,7 @@ import urllib.request
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.urls import reverse
+from .models import ProductRequest
 
 
 
@@ -548,4 +549,37 @@ Instructions:
             continue
 
     return JsonResponse({"error": "AI generator is busy right now. Please try again in a moment."}, status=502)
+
+
+@require_POST
+def submit_product_request(request):
+    item_name = request.POST.get("item_name", "").strip()
+    budget_raw = request.POST.get("budget_zmw", "").strip()
+    city = request.POST.get("city", "Lusaka").strip()
+    whatsapp = request.POST.get("customer_whatsapp", "").strip()
+    details = request.POST.get("details", "").strip()
+
+    if not item_name or not whatsapp:
+        messages.error(request, "Please enter the item name and your WhatsApp number.")
+        return redirect("home")
+
+    budget_val = None
+    if budget_raw:
+        try:
+            budget_val = Decimal(budget_raw)
+        except InvalidOperation:
+            budget_val = None
+
+    ProductRequest.objects.create(
+        item_name=item_name,
+        budget_zmw=budget_val,
+        city=city,
+        customer_whatsapp=whatsapp,
+        details=details,
+    )
+    messages.success(
+        request,
+        f"Request received for '{item_name}'! Our Lusaka sourcing team will contact you on WhatsApp ({whatsapp}) shortly."
+    )
+    return redirect("home")
 

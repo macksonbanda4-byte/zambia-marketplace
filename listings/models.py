@@ -69,6 +69,34 @@ class ProductListing(models.Model):
         ("sold", "Sold"),
         ("rejected", "Rejected"),
     ]
+    STOCK_STATUS_CHOICES = [
+        ("in_stock", "In Stock"),
+        ("limited", "Limited Stock"),
+        ("preorder", "Pre-Order / Special Order"),
+    ]
+    DELIVERY_CHOICES = [
+        ("lusaka_nationwide", "Lusaka Delivery & Nationwide Courier"),
+        ("lusaka_only", "Same-Day Lusaka Delivery"),
+        ("pickup_only", "Shop Pickup Only"),
+    ]
+
+    # ... keep all your existing fields (seller, category, title, price, etc.) right here ...
+
+    stock_status = models.CharField(
+        max_length=20,
+        choices=STOCK_STATUS_CHOICES,
+        default="in_stock",
+    )
+    delivery_option = models.CharField(
+        max_length=30,
+        choices=DELIVERY_CHOICES,
+        default="lusaka_nationwide",
+    )
+
+    def get_absolute_url(self):
+        from django.urls import reverse
+        return reverse("listing_detail", args=[self.pk])
+
 
     seller = models.ForeignKey(SellerUser, on_delete=models.CASCADE, related_name="listings")
     category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, related_name="listings")
@@ -101,3 +129,18 @@ class ProductImage(models.Model):
 
     def __str__(self):
         return f"Extra image for {self.listing.title}"
+class ProductRequest(models.Model):
+    item_name = models.CharField(max_length=200)
+    budget_zmw = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    city = models.CharField(max_length=50, choices=ZAMBIA_CITIES, default="Lusaka")
+    customer_whatsapp = models.CharField(max_length=30)
+    details = models.TextField(blank=True)
+    is_resolved = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.item_name} ({self.city}) - {self.customer_whatsapp}"
+

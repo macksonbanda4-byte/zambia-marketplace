@@ -24,6 +24,7 @@ INSTALLED_APPS = [
     "cloudinary_storage",
     "cloudinary",
     "listings",
+    "django.contrib.sitemaps"
 ]
 
 MIDDLEWARE = [

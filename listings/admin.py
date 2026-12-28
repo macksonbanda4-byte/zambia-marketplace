@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from .models import SellerUser, Category, ProductListing, ProductImage
+from .models import Category, ProductImage, ProductListing, ProductRequest, SellerUser
 
 class ProductImageInline(admin.TabularInline):
     model = ProductImage
@@ -25,3 +26,9 @@ class ProductListingAdmin(admin.ModelAdmin):
     search_fields = ("title", "description", "seller__username", "seller__business_name")
     list_editable = ("status", "is_featured")
     inlines = [ProductImageInline]
+
+@admin.register(ProductRequest)
+class ProductRequestAdmin(admin.ModelAdmin):
+    list_display = ("item_name", "budget_zmw", "city", "customer_whatsapp", "is_resolved", "created_at")
+    list_filter = ("is_resolved", "city")
+    search_fields = ("item_name", "customer_whatsapp", "details")
