@@ -147,3 +147,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 EMAIL_BACKEND = "listings.email_backend.BrevoAPIEmailBackend"
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@NervianMarket.com")
+
+STORE_AIRTEL_MONEY = os.environ.get("STORE_AIRTEL_MONEY", "0971173324 (Nervian Enterprise)")
+STORE_MTN_MOMO = os.environ.get("STORE_MTN_MOMO", "Update in Railway Variables (Nervian Enterprise)")
+STORE_BANK_DETAILS = os.environ.get("STORE_BANK_DETAILS", "Update Bank Name, Account Number & Branch in Railway Variables")

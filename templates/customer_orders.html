@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Customer Orders & Payments — NervianMarket{% endblock %}
+{% block content %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h2 class="mb-0 fw-bold">Customer Orders &amp; Payments</h2>
+        <p class="text-muted small mb-0">
+            Verify Mobile Money / Bank transactions and confirm delivery &bull;
+            <span class="badge bg-warning text-dark">{{ pending_orders_count }} Pending Verification</span>
+        </p>
+    </div>
+    <a href="{% url 'my_listings' %}" class="btn btn-outline-success fw-semibold">
+        <i class="fas fa-arrow-left me-1"></i>Back to My Listings
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Order #</th>
+                        <th>Product</th>
+                        <th>Customer &amp; Delivery</th>
+                        <th>Method &amp; Reference</th>
+                        <th>Amount (ZMW)</th>
+                        <th>Proof</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in orders_list %}
+                    <tr>
+                        <td class="fw-bold">{{ entry.obj.order_code }}<br><span class="small text-muted fw-normal">{{ entry.obj.created_at|date:"d M, H:i" }}</span></td>
+                        <td class="fw-semibold">{{ entry.obj.listing.title|truncatechars:35 }} <span class="badge bg-light text-dark border">x{{ entry.obj.quantity }}</span></td>
+                        <td>
+                            <div class="fw-bold">{{ entry.obj.customer_name }}</div>
+                            <div class="small text-muted">{{ entry.obj.customer_whatsapp }} &bull; {{ entry.obj.delivery_city }}</div>
+                            {% if entry.obj.delivery_address %}<div class="small text-muted">{{ entry.obj.delivery_address }}</div>{% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-info text-dark">{{ entry.obj.get_payment_method_display }}</span>
+                            <span class="badge bg-light text-dark border">{{ entry.obj.get_payment_type_display }}</span>
+                            <div class="small fw-semibold mt-1">{{ entry.obj.transaction_reference|default:"No Ref" }}</div>
+                        </td>
+                        <td class="fw-bold text-success">K {{ entry.obj.amount_paid_zmw|floatformat:2|intcomma }}</td>
+                        <td>
+                            {% if entry.obj.payment_proof %}
+                                <a href="{{ entry.obj.payment_proof.url }}" target="_blank" class="btn btn-outline-primary btn-sm">View Receipt</a>
+                            {% else %}
+                                <span class="small text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge {% if entry.obj.status == 'paid' or entry.obj.status == 'delivered' %}bg-success{% elif entry.obj.status == 'pending' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+                                {{ entry.obj.get_status_display }}
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            {% if entry.wa_link %}
+                            <a href="{{ entry.wa_link }}" target="_blank" class="btn btn-success btn-sm fw-semibold mb-1">
+                                <i class="fab fa-whatsapp me-1"></i>WhatsApp
+                            </a>
+                            {% endif %}
+                            <form method="post" action="{% url 'update_order_status' entry.obj.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                {% if entry.obj.status == 'pending' %}
+                                    <input type="hidden" name="status" value="paid">
+                                    <button type="submit" class="btn btn-primary btn-sm mb-1">Confirm Paid</button>
+                                {% elif entry.obj.status == 'paid' %}
+                                    <input type="hidden" name="status" value="delivered">
+                                    <button type="submit" class="btn btn-outline-success btn-sm mb-1">Mark Delivered</button>
+                                {% endif %}
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-5">
+                            No orders submitted yet. When buyers click "Order &amp; Pay" on a product page, their orders and payment references appear here!
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

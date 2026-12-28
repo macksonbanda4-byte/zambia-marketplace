@@ -18,7 +18,18 @@ import urllib.request
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.urls import reverse
-from .models import ProductRequest
+from .models import ProductReques
+from django.conf import settings
+import io
+from datetime import timedelta
+from django.http import FileResponse
+from django.utils import timezone
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.pdfgen import canvas
+from .models import Category, CustomerOrder, ProductImage, ProductListing, ProductRequest, SellerUser, ZAMBIA_CITIES
+
+
 
 
 
@@ -138,6 +149,10 @@ def listing_detail(request, pk):
             "whatsapp_url": whatsapp_url,
             "share_whatsapp_url": share_whatsapp_url,
             "related_listings": related_listings,
+            "store_airtel": settings.STORE_AIRTEL_MONEY,
+            "store_mtn": settings.STORE_MTN_MOMO,
+            "store_bank": settings.STORE_BANK_DETAILS,
+            "cities": [c[0] for c in ZAMBIA_CITIES],
         },
     )
 
@@ -582,13 +597,6 @@ def submit_product_request(request):
         f"Request received for '{item_name}'! Our Lusaka sourcing team will contact you on WhatsApp ({whatsapp}) shortly."
     )
     return redirect("home")
-import io
-from datetime import timedelta
-from django.http import FileResponse
-from django.utils import timezone
-from reportlab.lib import colors
-from reportlab.lib.pagesizes import A4
-from reportlab.pdfgen import canvas
 
 def download_quote_pdf(request, pk):
     listing = get_object_or_404(ProductListing, pk=pk, status="approved")
@@ -726,4 +734,98 @@ def delete_customer_request(request, pk):
     req_obj.delete()
     messages.success(request, "Customer request deleted.")
     return redirect("customer_requests_list")
+@require_POST
+def place_customer_order(request, pk):
+    listing = get_object_or_404(ProductListing, pk=pk, status="approved")
+
+    customer_name = request.POST.get("customer_name", "").strip()
+    customer_whatsapp = request.POST.get("customer_whatsapp", "").strip()
+    delivery_city = request.POST.get("delivery_city", "Lusaka").strip()
+    delivery_address = request.POST.get("delivery_address", "").strip()
+    payment_method = request.POST.get("payment_method", "airtel_money").strip()
+    payment_type = request.POST.get("payment_type", "full").strip()
+    transaction_reference = request.POST.get("transaction_reference", "").strip()
+    payment_proof = request.FILES.get("payment_proof")
+
+    try:
+        quantity = max(1, int(request.POST.get("quantity", 1)))
+    except ValueError:
+        quantity = 1
+
+    raw_amount = request.POST.get("amount_paid_zmw", "").strip()
+    try:
+        amount_paid = Decimal(raw_amount) if raw_amount else (listing.price * quantity)
+    except InvalidOperation:
+        amount_paid = listing.price * quantity
+
+    if not customer_name or not customer_whatsapp:
+        messages.error(request, "Please enter your full name and WhatsApp number to place the order.")
+        return redirect("listing_detail", pk=pk)
+
+    if payment_method != "cod_lusaka" and not transaction_reference and not payment_proof:
+        messages.error(request, "Please enter your Mobile Money/Bank Transaction ID or upload a payment screenshot.")
+        return redirect("listing_detail", pk=pk)
+
+    order = CustomerOrder.objects.create(
+        listing=listing,
+        customer_name=customer_name,
+        customer_whatsapp=customer_whatsapp,
+        delivery_city=delivery_city,
+        delivery_address=delivery_address,
+        quantity=quantity,
+        payment_method=payment_method,
+        payment_type=payment_type,
+        amount_paid_zmw=amount_paid,
+        transaction_reference=transaction_reference,
+        payment_proof=payment_proof,
+    )
+
+    messages.success(
+        request,
+        f"Order {order.order_code} submitted! We are verifying your {order.get_payment_method_display()} payment and will message you on WhatsApp ({customer_whatsapp}) shortly."
+    )
+    return redirect("listing_detail", pk=pk)
+
+@login_required
+def customer_orders_list(request):
+    if not request.user.is_staff:
+        return HttpResponseForbidden("Only authorized store administrators can manage orders.")
+
+    orders_qs = CustomerOrder.objects.select_related("listing").all()
+    enriched_orders = []
+    for o in orders_qs:
+        digits = "".join(ch for ch in o.customer_whatsapp if ch.isdigit())
+        if digits.startswith("0") and len(digits) == 10:
+            digits = "260" + digits[1:]
+        elif len(digits) == 9:
+            digits = "260" + digits
+
+        wa_msg = quote(
+            f"Hello {o.customer_name}, we received your NervianMarket order {o.order_code} for '{o.listing.title}' (K {o.amount_paid_zmw:,.2f} via {o.get_payment_method_display()}). Status: {o.get_status_display()}."
+        )
+        wa_link = ("https://wa.me" + f"/{digits}?text={wa_msg}") if digits else ""
+        enriched_orders.append({"obj": o, "wa_link": wa_link})
+
+    pending_orders_count = CustomerOrder.objects.filter(status="pending").count()
+    return render(
+        request,
+        "customer_orders.html",
+        {
+            "orders_list": enriched_orders,
+            "pending_orders_count": pending_orders_count,
+        },
+    )
+
+@login_required
+@require_POST
+def update_order_status(request, pk):
+    if not request.user.is_staff:
+        return HttpResponseForbidden("Unauthorized")
+    order = get_object_or_404(CustomerOrder, pk=pk)
+    new_status = request.POST.get("status", "")
+    if new_status in dict(CustomerOrder.ORDER_STATUS_CHOICES):
+        order.status = new_status
+        order.save(update_fields=["status"])
+        messages.success(request, f"Order {order.order_code} updated to {order.get_status_display()}.")
+    return redirect("customer_orders_list")
 

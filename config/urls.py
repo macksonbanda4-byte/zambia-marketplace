@@ -47,6 +47,10 @@ urlpatterns = [
     path("customer-requests/", views.customer_requests_list, name="customer_requests_list"),
     path("customer-requests/<int:pk>/toggle/", views.toggle_customer_request, name="toggle_customer_request"),
     path("customer-requests/<int:pk>/delete/", views.delete_customer_request, name="delete_customer_request"),
+    path("item/<int:pk>/order/", views.place_customer_order, name="place_customer_order"),
+    path("orders/", views.customer_orders_list, name="customer_orders_list"),
+    path("orders/<int:pk>/status/", views.update_order_status, name="update_order_status"),
+
 
 
 
