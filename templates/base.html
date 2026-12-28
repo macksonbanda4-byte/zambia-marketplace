@@ -370,6 +370,8 @@ if (aiForm) {
              {% if request.user.is_authenticated and request.user.is_staff %}
              <li class="nav-item">
                  <a class="nav-link fw-semibold" href="{% url 'my_listings' %}">My Listings</a>
+             <li class="nav-item">
+                 <a class="nav-link fw-semibold" href="{% url 'customer_requests_list' %}">Customer Requests</a>
              </li>
              {% endif %}
 </body>

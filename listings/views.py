@@ -670,4 +670,60 @@ def download_quote_pdf(request, pk):
     p.save()
     buffer.seek(0)
     return FileResponse(buffer, as_attachment=True, filename=f"NervianMarket_Quote_{listing.pk}.pdf")
+@login_required
+def customer_requests_list(request):
+    if not request.user.is_staff:
+        return HttpResponseForbidden("Only authorized store administrators can view customer requests.")
+
+    requests_qs = ProductRequest.objects.all().order_by("is_resolved", "-created_at")
+    enriched_requests = []
+    for req in requests_qs:
+        digits = "".join(ch for ch in req.customer_whatsapp if ch.isdigit())
+        if digits.startswith("0") and len(digits) == 10:
+            digits = "260" + digits[1:]
+        elif len(digits) == 9:
+            digits = "260" + digits
+
+        reply_msg = quote(
+            f"Hello! Regarding your product request on NervianMarket for '{req.item_name}', we can help you source it. Let's confirm the details!"
+        )
+        wa_link = ("https://wa.me" + f"/{digits}?text={reply_msg}") if digits else ""
+        enriched_requests.append({
+            "obj": req,
+            "wa_link": wa_link,
+        })
+
+    pending_count = ProductRequest.objects.filter(is_resolved=False).count()
+    return render(
+        request,
+        "customer_requests.html",
+        {
+            "requests_list": enriched_requests,
+            "pending_count": pending_count,
+        },
+    )
+
+
+@login_required
+@require_POST
+def toggle_customer_request(request, pk):
+    if not request.user.is_staff:
+        return HttpResponseForbidden("Unauthorized")
+    req_obj = get_object_or_404(ProductRequest, pk=pk)
+    req_obj.is_resolved = not req_obj.is_resolved
+    req_obj.save(update_fields=["is_resolved"])
+    status_label = "Resolved" if req_obj.is_resolved else "Pending"
+    messages.success(request, f"Request for '{req_obj.item_name}' marked as {status_label}.")
+    return redirect("customer_requests_list")
+
+
+@login_required
+@require_POST
+def delete_customer_request(request, pk):
+    if not request.user.is_staff:
+        return HttpResponseForbidden("Unauthorized")
+    req_obj = get_object_or_404(ProductRequest, pk=pk)
+    req_obj.delete()
+    messages.success(request, "Customer request deleted.")
+    return redirect("customer_requests_list")
 
